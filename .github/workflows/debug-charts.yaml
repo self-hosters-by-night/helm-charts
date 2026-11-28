@@ -30,6 +30,7 @@ jobs:
     - name: Trace mosquitto config open
       run: |
         kubectl create namespace debug
+        sleep 5
         cat <<'EOF' | kubectl apply -n debug -f -
         apiVersion: v1
         kind: Pod

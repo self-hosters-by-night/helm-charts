@@ -8,11 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+    - name: Set up Helm
+      uses: azure/setup-helm@v5.1.0
+
     - name: Install kubectl
       run: |
         KUBECTL_VERSION="$(curl -sL https://dl.k8s.io/release/stable.txt)"
         curl -sLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
         sudo install -m 0755 kubectl /usr/local/bin/kubectl
+
+    - name: Remove host AppArmor profiles
+      run: |
+        sudo aa-teardown || true
+        sudo aa-status 2>&1 | head -3 || true
 
     - name: Install k3s
       run: |
@@ -27,51 +35,24 @@ jobs:
         sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
         echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
 
-    - name: Inspect AppArmor
+    - name: Add Helm repositories
       run: |
-        echo "=== host apparmor status"
-        sudo aa-status 2>&1 | head -20 || true
-        echo "=== mosquitto profiles on host"
-        sudo cat /sys/kernel/security/apparmor/profiles 2>/dev/null | grep -i mosq || echo "none"
-        echo "=== kernel"
-        uname -a
+        for dir in $(ls -d charts/*/); do
+          helm dependency list "$dir" 2> /dev/null | tail +2 | head -n -1 | awk '{ print $1 " " $3 }'
+        done | sort -u | while read name url; do
+          helm repo add "$name" "$url" || true
+        done
+        for dir in charts/*/; do
+          [ -f "$dir/Chart.yaml" ] || continue
+          helm dependency update "$dir"
+        done
+
+    - name: Install mosquitto and postgres
+      run: |
         kubectl create namespace debug
         sleep 5
-        cat <<'EOF' | kubectl apply -n debug -f -
-        apiVersion: v1
-        kind: Pod
-        metadata:
-          name: probe
-        spec:
-          restartPolicy: Never
-          securityContext:
-            seccompProfile:
-              type: Unconfined
-            appArmorProfile:
-              type: Unconfined
-          containers:
-            - name: probe
-              image: eclipse-mosquitto:2.1.2-alpine
-              command:
-                - sh
-                - -c
-                - |
-                  echo "my profile: $(cat /proc/self/attr/current)"
-                  cp /mosquitto/config/mosquitto.conf /tmp/m.conf
-                  ls -l /tmp/m.conf
-                  printf 'listener 1883\n' > /tmp/ok.conf
-                  ls -l /tmp/ok.conf
-                  cat /tmp/ok.conf
-                  mosquitto -c /tmp/ok.conf -v &
-                  pid=$!
-                  sleep 2
-                  echo "mosquitto profile: $(cat /proc/$pid/attr/current 2>&1)"
-                  echo "mosquitto cmdline: $(tr '\0' ' ' < /proc/$pid/cmdline 2>&1)"
-                  mosquitto -c /tmp/ok.conf -v
-                  echo rc=$?
-                  sleep 20
-        EOF
-        sleep 30
-        kubectl -n debug logs probe || true
-        echo "=== host dmesg apparmor"
-        sudo dmesg 2>/dev/null | grep -i -E "apparmor|audit" | tail -30 || true
+        helm install mosq charts/mosquitto -n debug --wait --timeout 3m
+        helm install pg charts/postgres -n debug -f charts/postgres/ci/ci-values.yaml --wait --timeout 5m
+        kubectl -n debug get pods,pvc
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=5
+        kubectl -n debug logs -l app.kubernetes.io/name=postgres --tail=5

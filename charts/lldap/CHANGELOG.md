@@ -23,9 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release Secret.
 - Passed the chart root to the boilerplate environment helpers, as required by boilerplate 0.17.0.
 - Dropped all Linux capabilities except the ones required by the upstream entrypoint
-  (chown and gosu).
+  (chown, gosu, and `KILL` so tini can forward signals to the dropped-privilege process).
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Pointed the `boilerplate` dependency at the published chart repository and updated it to 0.17.0.
-- Added a restricted Pod Security security context to the test-connection hook Pod.
+- Added a restricted Pod Security security context to the test-connection hook Pod and made
+  the probe discard the response body so it works as an unprivileged user.
 
 Earlier releases are listed on the [releases page](https://github.com/self-hosters-by-night/helm-charts/releases?q=lldap-).

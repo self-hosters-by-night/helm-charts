@@ -1,12 +1,7 @@
-# The upstream postgres image bootstraps as root (chown of PGDATA) before
-# dropping to the postgres user, and CI storage cannot pre-own the volume.
-podSecurityContext:
-  runAsNonRoot: false
-  runAsUser: 0
-  runAsGroup: 0
-  fsGroup: 999
-securityContext:
-  allowPrivilegeEscalation: false
+# The chart defaults already run the entrypoint as root with the capabilities
+# it needs, so only the bootstrap credentials are set here.
 env:
   vars:
+    POSTGRES_USER: postgres
+    POSTGRES_DB: postgres
     POSTGRES_PASSWORD: chart-testing

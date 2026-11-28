@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Added a `RuntimeDefault` seccomp profile to the pod security context.
-- Dropped all Linux capabilities from the container security context.
+- Kept the root bootstrap that the upstream image requires and dropped all Linux
+  capabilities except the ones the entrypoint uses (`CHOWN`, `DAC_OVERRIDE`, `FOWNER`,
+  `SETGID`, `SETUID`). Running as a non-root user fails `initdb` when `fsGroup` does not
+  grant ownership of the data directory.
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Pointed the `boilerplate` dependency at the published chart repository and updated it to 0.17.0.
 

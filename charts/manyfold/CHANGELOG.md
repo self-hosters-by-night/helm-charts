@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated the bundled `valkey` dependency to 0.2.0.
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Pointed the `boilerplate` dependency at the published chart repository and updated it to 0.17.0.
-- Added a restricted Pod Security security context to the test-connection hook Pod.
+- Added a restricted Pod Security security context to the test-connection hook Pod; it now
+  probes `/health` because `/` redirects in a loop for single-user auto-login.
 
 Earlier releases are listed on the [releases page](https://github.com/self-hosters-by-night/helm-charts/releases?q=manyfold-).

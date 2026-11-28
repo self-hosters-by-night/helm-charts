@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   init container.
 - Hardened the defaults with a `RuntimeDefault` seccomp profile, no privilege escalation,
   and all capabilities dropped except the ones required to fix volume ownership.
-- Added a restricted Pod Security security context to the test-connection hook Pod.
+- Added a restricted Pod Security security context to the test-connection hook Pod and made
+  the probe discard the response body so it works as an unprivileged user.
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Pointed the `boilerplate` dependency at the published chart repository and updated it to 0.17.0.
 

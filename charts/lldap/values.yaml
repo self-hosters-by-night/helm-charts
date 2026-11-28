@@ -58,7 +58,9 @@ podSecurityContext:
 
 # The upstream image starts as root, chowns /app and /data, then drops to UID 1000.
 # runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
-# The listed capabilities are the ones required by that entrypoint (chown + gosu).
+# The listed capabilities are the ones required by that entrypoint (chown + gosu)
+# plus KILL, which tini (PID 1) needs to forward signals to the dropped-privilege
+# lldap process.
 securityContext:
   allowPrivilegeEscalation: false
   capabilities:
@@ -68,6 +70,7 @@ securityContext:
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
+      - KILL
       - SETGID
       - SETUID
 

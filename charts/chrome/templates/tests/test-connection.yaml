@@ -21,6 +21,14 @@ spec:
         capabilities:
           drop:
             - ALL
+      # Chrome's DevTools server rejects a service-name Host header with a 500
+      # and answers on /json/version; / returns 500 as well.
       command: ['wget']
-      args: ['{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}']
+      args:
+        - '-q'
+        - '-O'
+        - '/dev/null'
+        - '--header'
+        - 'Host: localhost'
+        - 'http://{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}/json/version'
   restartPolicy: Never

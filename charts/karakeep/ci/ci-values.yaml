@@ -3,3 +3,13 @@ env:
     NEXTAUTH_SECRET:
       from: karakeep
       key: NEXTAUTH_SECRET
+
+# The web process and its workers exceed the namespace LimitRange default
+# (512Mi) once they are running, so give the CI install headroom.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi

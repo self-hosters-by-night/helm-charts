@@ -21,6 +21,7 @@ spec:
         capabilities:
           drop:
             - ALL
+      # / redirects (single-user auto-login bounce) and loops; probe /health.
       command: ['wget']
-      args: ['{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}']
+      args: ['-q', '-O', '/dev/null', 'http://{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}/health']
   restartPolicy: Never

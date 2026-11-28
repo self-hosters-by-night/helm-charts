@@ -6,6 +6,17 @@ postgres:
     runAsUser: 0
     runAsGroup: 0
     fsGroup: 999
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+      add:
+        - CHOWN
+        - DAC_OVERRIDE
+        - FOWNER
+        - SETGID
+        - SETUID
   persistence:
     enabled: false
   env:

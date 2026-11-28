@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `runAsNonRoot`/`runAsUser` there from the container security context.
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Pointed the `boilerplate` dependency at the published chart repository and updated it to 0.17.0.
-- Added a restricted Pod Security security context to the test-connection hook Pod.
+- Added a restricted Pod Security security context to the test-connection hook Pod; it now
+  probes Chrome's `/json/version` endpoint with a `localhost` Host header, which the DevTools
+  server requires.
 
 Earlier releases are listed on the [releases page](https://github.com/self-hosters-by-night/helm-charts/releases?q=chrome-).

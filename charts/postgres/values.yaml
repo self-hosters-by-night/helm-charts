@@ -104,10 +104,14 @@ readinessProbe:
 
 resources: {}
 
+# The upstream image bootstraps as root: it chowns PGDATA to the postgres user
+# and then drops privileges with gosu. initdb also requires the data directory
+# to be owned by the running user, which fsGroup alone does not provide on most
+# storage classes. Run as root with only the capabilities the entrypoint needs;
+# this is compatible with the baseline Pod Security level.
 podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 999
-  runAsGroup: 999
+  runAsUser: 0
+  runAsGroup: 0
   fsGroup: 999
   seccompProfile:
     type: RuntimeDefault
@@ -117,6 +121,12 @@ securityContext:
   capabilities:
     drop:
       - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
 
 # Arbitrary extra Kubernetes manifests rendered as part of the release
 # (e.g. a CNPG Cluster, NetworkPolicies). Each list item is a manifest object;

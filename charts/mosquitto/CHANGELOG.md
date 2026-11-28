@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RuntimeDefault` seccomp profile.
 - Dropped all Linux capabilities from the container security context and disabled
   privilege escalation.
+- Made the rendered `mosquitto.conf` world-readable so the unprivileged container can read it.
 - Added a restricted Pod Security security context to the test-connection hook Pod.
 - Excluded `ci/` from the packaged chart via `.helmignore`.
 - Passed the chart root to the boilerplate environment helpers, as required by boilerplate 0.17.0.

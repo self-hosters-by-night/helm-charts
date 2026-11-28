@@ -80,7 +80,9 @@ spec:
         - name: config
           configMap:
             name: {{ include "boilerplate.names.fullname" . }}
-            defaultMode: 0700
+            # The container runs as an unprivileged user, so the config must be
+            # world-readable (Kubernetes applies fsGroup as a group, not owner).
+            defaultMode: 0444
             items:
               - key: mosquitto.conf
                 path: mosquitto.conf

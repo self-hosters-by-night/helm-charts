@@ -21,6 +21,8 @@ spec:
         capabilities:
           drop:
             - ALL
+      # Discard the body: the test pod runs unprivileged and cannot create
+      # index.html in the working directory.
       command: ['wget']
-      args: ['{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}']
+      args: ['-q', '-O', '/dev/null', 'http://{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}/']
   restartPolicy: Never

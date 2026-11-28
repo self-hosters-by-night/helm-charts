@@ -16,10 +16,6 @@ on:
 
 jobs:
   lint-and-validate:
-    # A push to develop already runs the full suite. When the develop -> main
-    # release PR is open, the pull_request event would otherwise run the same
-    # commit a second time; its checks are reported against the same SHA.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'develop'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout
@@ -60,6 +56,9 @@ jobs:
         done
 
   install:
+    # The k3s-based install is the expensive part: run it on pull requests
+    # (changed charts) and on manual dispatch (all charts), not on every push.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     needs: lint-and-validate
     timeout-minutes: 45
@@ -139,7 +138,7 @@ jobs:
           --helm-extra-args '--timeout 15m'
 
     - name: Install all charts
-      if: github.event_name != 'pull_request'
+      if: github.event_name == 'workflow_dispatch'
       run: |
         ct install \
           --config .github/config/ct.yaml \

@@ -27,15 +27,21 @@ jobs:
         sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
         echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
 
-    - name: Trace mosquitto config open
+    - name: Inspect AppArmor
       run: |
+        echo "=== host apparmor status"
+        sudo aa-status 2>&1 | head -20 || true
+        echo "=== mosquitto profiles on host"
+        sudo cat /sys/kernel/security/apparmor/profiles 2>/dev/null | grep -i mosq || echo "none"
+        echo "=== kernel"
+        uname -a
         kubectl create namespace debug
         sleep 5
         cat <<'EOF' | kubectl apply -n debug -f -
         apiVersion: v1
         kind: Pod
         metadata:
-          name: trace
+          name: probe
         spec:
           restartPolicy: Never
           securityContext:
@@ -44,25 +50,28 @@ jobs:
             appArmorProfile:
               type: Unconfined
           containers:
-            - name: trace
+            - name: probe
               image: eclipse-mosquitto:2.1.2-alpine
               command:
                 - sh
                 - -c
                 - |
-                  apk add --no-cache strace su-exec
+                  echo "my profile: $(cat /proc/self/attr/current)"
                   cp /mosquitto/config/mosquitto.conf /tmp/m.conf
-                  chmod 644 /tmp/m.conf
                   ls -l /tmp/m.conf
-                  echo "=== as root"
-                  strace -f -e trace=open,openat,openat2,statx,newfstatat mosquitto -c /tmp/m.conf -v 2>&1 | tail -20
-                  echo "=== as 1883"
-                  su-exec 1883:1883 strace -f -e trace=open,openat,openat2,statx,newfstatat mosquitto -c /tmp/m.conf -v 2>&1 | tail -25
-                  echo "=== done"
-                  sleep 30
+                  printf 'listener 1883\n' > /tmp/ok.conf
+                  ls -l /tmp/ok.conf
+                  cat /tmp/ok.conf
+                  mosquitto -c /tmp/ok.conf -v &
+                  pid=$!
+                  sleep 2
+                  echo "mosquitto profile: $(cat /proc/$pid/attr/current 2>&1)"
+                  echo "mosquitto cmdline: $(tr '\0' ' ' < /proc/$pid/cmdline 2>&1)"
+                  mosquitto -c /tmp/ok.conf -v
+                  echo rc=$?
+                  sleep 20
         EOF
         sleep 30
-        kubectl -n debug get pods
-        kubectl -n debug logs trace || true
-        sleep 20
-        kubectl -n debug logs trace || true
+        kubectl -n debug logs probe || true
+        echo "=== host dmesg apparmor"
+        sudo dmesg 2>/dev/null | grep -i -E "apparmor|audit" | tail -30 || true

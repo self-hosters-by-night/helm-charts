@@ -51,53 +51,23 @@ jobs:
         helm install mosq charts/mosquitto -n debug --wait --timeout 3m || true
         echo "=== pods"
         kubectl -n debug get pods -o wide
-        echo "=== describe"
-        kubectl -n debug describe pod -l app.kubernetes.io/name=mosquitto
-        echo "=== current logs"
+        echo "=== logs"
         kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=50 || true
-        echo "=== previous logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --previous --tail=50 || true
-        echo "=== configmap"
-        kubectl -n debug get cm mosq-mosquitto -o yaml
-        echo "=== inspect volume as root"
-        cat <<'EOF' | kubectl apply -f -
-        apiVersion: v1
-        kind: Pod
-        metadata:
-          name: inspect
-        spec:
-          restartPolicy: Never
-          containers:
-            - name: inspect
-              image: alpine:3.21
-              command: ["sh", "-c", "id; ls -la /cfg; stat /cfg/mosquitto.conf; cat /cfg/mosquitto.conf | head -5; sleep 5"]
-              securityContext:
-                runAsUser: 1883
-                runAsGroup: 1883
-                runAsNonRoot: true
-              volumeMounts:
-                - name: cfg
-                  mountPath: /cfg
-          volumes:
-            - name: cfg
-              configMap:
-                name: mosq-mosquitto
-                defaultMode: 0444
-                items:
-                  - key: mosquitto.conf
-                    path: mosquitto.conf
-        EOF
-        kubectl -n debug wait --for=jsonpath='{.status.phase}'=Succeeded pod/inspect --timeout=120s || true
+        echo "=== inspect config as uid 1883"
+        kubectl -n debug run inspect --image=alpine:3.21 --restart=Never \
+          --overrides='{"spec":{"containers":[{"name":"inspect","image":"alpine:3.21","command":["sh","-c","id; ls -la /mosquitto/config; stat /mosquitto/config/mosquitto.conf; head -3 /mosquitto/config/mosquitto.conf; sleep 10"],"securityContext":{"runAsUser":1883,"runAsGroup":1883,"runAsNonRoot":true},"volumeMounts":[{"name":"config","mountPath":"/mosquitto/config"}]}],"volumes":[{"name":"config","configMap":{"name":"mosq-mosquitto","defaultMode":292}}]}}' \
+          || true
+        sleep 10
         kubectl -n debug logs inspect || true
+        kubectl -n debug describe pod inspect | tail -20 || true
 
-    - name: Install postgres
+    - name: Install postgres without persistence
       run: |
-        helm install pg charts/postgres -n debug -f charts/postgres/ci/ci-values.yaml --wait --timeout 4m || true
+        helm install pg charts/postgres -n debug -f charts/postgres/ci/ci-values.yaml \
+          --set persistence.enabled=false --wait --timeout 4m || true
         echo "=== pods"
-        kubectl -n debug get pods,pvc -o wide
-        echo "=== describe"
-        kubectl -n debug describe pod -l app.kubernetes.io/name=postgres
-        echo "=== current logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=postgres --tail=80 || true
+        kubectl -n debug get pods -o wide
+        echo "=== logs"
+        kubectl -n debug logs -l app.kubernetes.io/name=postgres --tail=60 || true
         echo "=== previous logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=postgres --previous --tail=80 || true
+        kubectl -n debug logs -l app.kubernetes.io/name=postgres --previous --tail=60 || true

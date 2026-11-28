@@ -79,6 +79,12 @@ jobs:
     - name: Install k3s
       run: |
         curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable=traefik --write-kubeconfig-mode=644" sh -s -
+        # k3s starts asynchronously. Wait for the Node object to be registered
+        # first, because `kubectl wait --all` fails on an empty list.
+        for i in $(seq 1 90); do
+          sudo k3s kubectl get nodes -o name 2>/dev/null | grep -q '^node/' && break
+          sleep 2
+        done
         sudo k3s kubectl wait --for=condition=Ready node --all --timeout=180s
         mkdir -p "$HOME/.kube"
         sudo cp /etc/rancher/k3s/k3s.yaml "$HOME/.kube/config"
@@ -155,5 +161,5 @@ jobs:
     - name: Cleanup
       if: always()
       run: |
-        kubectl delete namespace chart-testing chart-testing-restricted --ignore-not-found
+        kubectl delete namespace chart-testing chart-testing-restricted --ignore-not-found || true
         kubectl delete crd -l app.kubernetes.io/part-of=fission --ignore-not-found || true

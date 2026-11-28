@@ -18,4 +18,3 @@ dependencies:
   - name: boilerplate
     version: 0.17.0
     repository: "https://self-hosters-by-night.github.io/helm-charts"
-

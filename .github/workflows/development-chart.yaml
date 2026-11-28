@@ -157,9 +157,3 @@ jobs:
       run: |
         kubectl get pods -A -o wide || true
         kubectl get events -A --sort-by=.lastTimestamp | tail -50 || true
-
-    - name: Cleanup
-      if: always()
-      run: |
-        kubectl delete namespace chart-testing chart-testing-restricted --ignore-not-found || true
-        kubectl delete crd -l app.kubernetes.io/part-of=fission --ignore-not-found || true

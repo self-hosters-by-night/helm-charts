@@ -16,6 +16,10 @@ on:
 
 jobs:
   lint-and-validate:
+    # A push to develop already runs the full suite. When the develop -> main
+    # release PR is open, the pull_request event would otherwise run the same
+    # commit a second time; its checks are reported against the same SHA.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'develop'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout

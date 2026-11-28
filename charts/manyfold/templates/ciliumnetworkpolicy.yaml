@@ -42,9 +42,10 @@ spec:
               protocol: TCP
     {{- end }}
     {{- if .Values.postgres.enabled }}
+    {{- $cnpgName := (.Values.postgres.cnpg | default dict).name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
     - toEndpoints:
       - matchLabels:
-          k8s:app.kubernetes.io/name: postgres
+          k8s:cnpg.io/cluster: {{ $cnpgName }}
       toPorts:
         - ports:
             - port: "5432"

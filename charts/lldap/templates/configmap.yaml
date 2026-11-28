@@ -18,7 +18,9 @@ data:
   LLDAP_LDAPS_OPTIONS__KEY_FILE: {{ .Values.config.ldaps.keyFile | quote }}
   {{- end }}
 
-  {{- if and (ne .Values.config.database.type "sqlite") (.Values.config.database.url) }}
+  {{- $db := .Values.postgres | default dict }}
+  {{- $external := $db.external | default dict }}
+  {{- if and (ne .Values.config.database.type "sqlite") (.Values.config.database.url) (not $db.enabled) (not $external.url) (not $external.existingSecret) }}
   LLDAP_DATABASE_URL: {{ .Values.config.database.url | quote }}
   {{- end }}
 

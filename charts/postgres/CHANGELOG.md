@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.14.6] - 2026-11-28
 
+### Deprecated
+
+- The chart is deprecated in favour of CloudNativePG. The `lldap` and `manyfold`
+  charts now deploy a `postgresql.cnpg.io/v1` Cluster or connect to an existing
+  database instead of using this chart as a subchart.
+
 ### Added
 
 - CI values (`ci/ci-values.yaml`) for chart-testing.

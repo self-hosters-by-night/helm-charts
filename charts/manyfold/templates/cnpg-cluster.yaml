@@ -1,0 +1,34 @@
+{{- $db := .Values.postgres }}
+{{- if $db.enabled }}
+{{- $cnpg := $db.cnpg | default dict }}
+{{- $cnpgName := $cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $cnpgName }}
+  labels:
+    {{- include "boilerplate.labels.standard" . | nindent 4 }}
+spec:
+  instances: {{ $cnpg.instances | default 1 }}
+  imageName: {{ $cnpg.imageName | default "ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie" | quote }}
+  storage:
+    size: {{ ($cnpg.storage | default dict).size | default "10Gi" | quote }}
+    {{- with ($cnpg.storage | default dict).storageClass }}
+    storageClass: {{ . | quote }}
+    {{- end }}
+  bootstrap:
+    initdb:
+      database: {{ $db.databaseName | default "manyfold" | quote }}
+      owner: {{ $db.databaseUser | default "manyfold" | quote }}
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+  {{- with $cnpg.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $cnpg.monitoring }}
+  monitoring:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

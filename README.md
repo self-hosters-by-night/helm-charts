@@ -22,7 +22,7 @@
 | [manyfold](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/manyfold) | Self-hosted digital asset manager for 3D print files. |
 | [mosquitto](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/mosquitto) | Lightweight MQTT broker for IoT and other messaging workloads. |
 | [popeye](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/popeye) | Utility that scans live Kubernetes clusters and reports potential issues with deployed resources and configurations. |
-| [postgres](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/postgres) | An object-relational database system that provides reliability and data integrity. |
+| [postgres](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/postgres) | Deprecated: use CloudNativePG instead. An object-relational database system that provides reliability and data integrity. |
 | [searxng](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/searxng) | A free internet metasearch engine which aggregates results from various search services and databases. Users are neither tracked nor profiled. |
 | [valkey](https://github.com/self-hosters-by-night/helm-charts/tree/main/charts/valkey) | A high-performance key/value datastore supporting caching and message queue workloads. |
 

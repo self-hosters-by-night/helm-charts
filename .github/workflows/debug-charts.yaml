@@ -48,20 +48,9 @@ jobs:
     - name: Diagnose mosquitto config access
       run: |
         kubectl create namespace debug
-        helm install mosq charts/mosquitto -n debug --timeout 2m || true
-        echo "=== default pod logs"
-        sleep 20
-        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=20 || true
-        echo "=== patched diagnostic command in the mosquitto image"
+        helm install mosq charts/mosquitto -n debug --timeout 1m || true
         kubectl -n debug patch deployment mosq-mosquitto --type=json \
-          -p='[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["sh","-c","id; echo HOME=$HOME; ls -la /mosquitto; ls -la /mosquitto/config; stat /mosquitto/config/mosquitto.conf; head -3 /mosquitto/config/mosquitto.conf; echo READ_OK; sleep 300"]}]'
-        kubectl -n debug rollout status deployment/mosq-mosquitto --timeout=60s || true
-        sleep 10
-        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=40 || true
+          -p='[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["sh","-c","id; echo ---entrypoint; cat /docker-entrypoint.sh; echo ---binary; ls -l /usr/sbin/mosquitto; echo ---run; mosquitto -c /mosquitto/config/mosquitto.conf -v; echo rc=$?; echo ---copy; cp /mosquitto/config/mosquitto.conf /tmp/m.conf; mosquitto -c /tmp/m.conf -v & sleep 3; echo copy-ok; sleep 120"]}]'
+        sleep 25
         kubectl -n debug get pods -o wide
-        echo "=== fsGroup removed"
-        helm uninstall mosq -n debug || true
-        sleep 5
-        helm install mosq2 charts/mosquitto -n debug --set podSecurityContext.fsGroup=null --wait --timeout 2m || true
-        kubectl -n debug get pods -o wide
-        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=20 || true
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=60 || true

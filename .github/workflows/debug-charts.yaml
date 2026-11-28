@@ -1,0 +1,103 @@
+name: Debug chart installs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7.0.1
+
+    - name: Set up Helm
+      uses: azure/setup-helm@v5.1.0
+
+    - name: Install kubectl
+      run: |
+        KUBECTL_VERSION="$(curl -sL https://dl.k8s.io/release/stable.txt)"
+        curl -sLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+        sudo install -m 0755 kubectl /usr/local/bin/kubectl
+
+    - name: Install k3s
+      run: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable=traefik --write-kubeconfig-mode=644" sh -s -
+        for i in $(seq 1 90); do
+          sudo k3s kubectl get nodes -o name 2>/dev/null | grep -q '^node/' && break
+          sleep 2
+        done
+        sudo k3s kubectl wait --for=condition=Ready node --all --timeout=180s
+        mkdir -p "$HOME/.kube"
+        sudo cp /etc/rancher/k3s/k3s.yaml "$HOME/.kube/config"
+        sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
+        echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
+
+    - name: Add Helm repositories
+      run: |
+        for dir in $(ls -d charts/*/); do
+          helm dependency list "$dir" 2> /dev/null | tail +2 | head -n -1 | awk '{ print $1 " " $3 }'
+        done | sort -u | while read name url; do
+          helm repo add "$name" "$url" || true
+        done
+        for dir in charts/*/; do
+          [ -f "$dir/Chart.yaml" ] || continue
+          helm dependency update "$dir"
+        done
+
+    - name: Install mosquitto
+      run: |
+        kubectl create namespace debug
+        helm install mosq charts/mosquitto -n debug --wait --timeout 3m || true
+        echo "=== pods"
+        kubectl -n debug get pods -o wide
+        echo "=== describe"
+        kubectl -n debug describe pod -l app.kubernetes.io/name=mosquitto
+        echo "=== current logs"
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=50 || true
+        echo "=== previous logs"
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --previous --tail=50 || true
+        echo "=== configmap"
+        kubectl -n debug get cm mosq-mosquitto -o yaml
+        echo "=== inspect volume as root"
+        cat <<'EOF' | kubectl apply -f -
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: inspect
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: inspect
+              image: alpine:3.21
+              command: ["sh", "-c", "id; ls -la /cfg; stat /cfg/mosquitto.conf; cat /cfg/mosquitto.conf | head -5; sleep 5"]
+              securityContext:
+                runAsUser: 1883
+                runAsGroup: 1883
+                runAsNonRoot: true
+              volumeMounts:
+                - name: cfg
+                  mountPath: /cfg
+          volumes:
+            - name: cfg
+              configMap:
+                name: mosq-mosquitto
+                defaultMode: 0444
+                items:
+                  - key: mosquitto.conf
+                    path: mosquitto.conf
+        EOF
+        kubectl -n debug wait --for=jsonpath='{.status.phase}'=Succeeded pod/inspect --timeout=120s || true
+        kubectl -n debug logs inspect || true
+
+    - name: Install postgres
+      run: |
+        helm install pg charts/postgres -n debug -f charts/postgres/ci/ci-values.yaml --wait --timeout 4m || true
+        echo "=== pods"
+        kubectl -n debug get pods,pvc -o wide
+        echo "=== describe"
+        kubectl -n debug describe pod -l app.kubernetes.io/name=postgres
+        echo "=== current logs"
+        kubectl -n debug logs -l app.kubernetes.io/name=postgres --tail=80 || true
+        echo "=== previous logs"
+        kubectl -n debug logs -l app.kubernetes.io/name=postgres --previous --tail=80 || true

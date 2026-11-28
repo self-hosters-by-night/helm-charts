@@ -18,3 +18,7 @@ helm repo add self-hosters-by-night https://self-hosters-by-night.github.io/helm
 helm repo update self-hosters-by-night
 helm install karakeep self-hosters-by-night/karakeep
 ```
+
+## Notes
+
+- The chart does not create the application Secrets. Enabling `externalSecrets.enabled` renders a `SecretStore` and `ExternalSecret`s (through the boilerplate library) that sync the OpenBao KV paths `externalSecrets.kvPath` and `externalSecrets.meilisearchKvPath` into the release Secret and the Meilisearch master-key Secret. Otherwise provide those Secrets yourself.

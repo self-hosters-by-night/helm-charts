@@ -45,8 +45,8 @@ spec:
               "localPullPolicy" .Values.image.pullPolicy
             ) | nindent 10
           }}
-          {{- include "boilerplate.environment.env" ( dict "env" .Values.env "global" .Values.global ) | indent 10 }}
-          {{- include "boilerplate.environment.envFrom" ( dict "envFrom" .Values.envFrom "global" .Values.global ) | indent 10 }}
+          {{- include "boilerplate.environment.env" ( dict "root" . "env" .Values.env "global" .Values.global ) | indent 10 }}
+          {{- include "boilerplate.environment.envFrom" ( dict "root" . "envFrom" .Values.envFrom "global" .Values.global ) | indent 10 }}
           ports:
             - name: mqtt
               containerPort: 1883

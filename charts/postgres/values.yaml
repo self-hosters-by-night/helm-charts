@@ -114,6 +114,9 @@ podSecurityContext:
 
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
 
 # Arbitrary extra Kubernetes manifests rendered as part of the release
 # (e.g. a CNPG Cluster, NetworkPolicies). Each list item is a manifest object;

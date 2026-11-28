@@ -56,14 +56,26 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# The upstream image starts as root, chowns /app and /data, then drops to UID 1000.
+# runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
+# The listed capabilities are the ones required by that entrypoint (chown + gosu).
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
 
 ## @param env Environment variables to add to the container
+# Application secrets (LLDAP_JWT_SECRET, LLDAP_KEY_SEED, LLDAP_LDAP_USER_PASS)
+# are read from the release Secret via envFrom; see `secrets` below.
 env:
-  vars:
-    NEXTAUTH_SECRET: "CHANGE-ME-OR-USE-A-SECRET"
-
+  vars: {}
   fromConfigMap: {}
   fromSecret: {}
 
@@ -128,13 +140,33 @@ config:
     to: "admin <admin@example.com>"
 
 # Secret configuration
-# Secrets are provisioned through the External Secrets Operator from OpenBao
-# (key shbn/lldap) with keys LLDAP_JWT_SECRET, LLDAP_KEY_SEED,
+# The chart does not create the application Secret. It reads
+# secrets.existingSecret when set, otherwise "<release fullname>-secret".
+# That Secret must contain LLDAP_JWT_SECRET, LLDAP_KEY_SEED,
 # LLDAP_LDAP_USER_PASS and, when SMTP password reset is enabled,
 # LLDAP_SMTP_OPTIONS__PASSWORD.
+# Set externalSecrets.enabled=true to have the chart create that Secret from
+# OpenBao through the External Secrets Operator.
 secrets:
-  # Set to skip creating the ExternalSecret and use an existing secret instead
+  # Name of an externally managed Secret to read from. When empty,
+  # "<release fullname>-secret" is used.
   existingSecret: ""
+
+# External Secrets Operator integration. Opt-in: when enabled, the chart
+# renders a SecretStore and an ExternalSecret that sync the OpenBao KV path
+# below into "<release fullname>-secret". The Secret must contain
+# LLDAP_JWT_SECRET, LLDAP_KEY_SEED and LLDAP_LDAP_USER_PASS.
+externalSecrets:
+  enabled: false
+  # OpenBao KV path synced by the ExternalSecret.
+  kvPath: lldap
+  # SecretStore used by the ExternalSecret. Defaults to a chart-managed
+  # "openbao-<chart>" store.
+  secretStore:
+    # Name of the SecretStore.
+    name: ""
+    # Vault/OpenBao server address.
+    server: ""
 
 # Service configuration
 service:

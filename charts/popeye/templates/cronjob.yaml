@@ -87,11 +87,13 @@ spec:
               resources:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
-              {{- if .Values.cronJob.configuration }}
               volumeMounts:
+                {{- if .Values.cronJob.configuration }}
                 - name: configuration
                   mountPath: /home
-              {{- end }}
+                {{- end }}
+                - name: tmp
+                  mountPath: /tmp
           {{- with .Values.nodeSelector }}
           nodeSelector:
             {{- toYaml . | nindent 12 }}
@@ -104,9 +106,11 @@ spec:
           tolerations:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if .Values.cronJob.configuration }}
           volumes:
+            {{- if .Values.cronJob.configuration }}
             - name: configuration
               configMap:
                 name: {{ include "boilerplate.names.fullname" . }}
-          {{- end }}
+            {{- end }}
+            - name: tmp
+              emptyDir: {}

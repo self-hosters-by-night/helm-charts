@@ -1,3 +1,12 @@
+# The upstream postgres image bootstraps as root (chown of PGDATA) before
+# dropping to the postgres user, and CI storage cannot pre-own the volume.
+podSecurityContext:
+  runAsNonRoot: false
+  runAsUser: 0
+  runAsGroup: 0
+  fsGroup: 999
+securityContext:
+  allowPrivilegeEscalation: false
 env:
   vars:
     POSTGRES_PASSWORD: chart-testing

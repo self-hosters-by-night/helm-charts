@@ -193,11 +193,20 @@ persistence:
   volumeMode: ""
 
 # Secret configuration
-# Secrets are provisioned through the External Secrets Operator from OpenBao.
+# When enabled, the chart renders a SecretStore and an ExternalSecret (via the
+# boilerplate library) that sync the OpenBao KV path below into a Secret named
+# after the release.
 secret:
   create: false
   annotations: {}
   # path: "shbn/example"
+  # SecretStore created alongside the ExternalSecret. Defaults to a chart-managed
+  # "openbao-<chart>" store.
+  secretStore:
+    # Name of the SecretStore.
+    name: ""
+    # Vault/OpenBao server address.
+    server: ""
 
 # ConfigMap configuration
 configMap:

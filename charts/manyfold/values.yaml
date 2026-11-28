@@ -32,21 +32,29 @@ serviceAccount:
   # If not set and create is true, a name is generated using the fullname template
   name: ""
 
-podSecurityContext: {}
-  # fsGroup: 2000
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
+# The s6-based image initializes as root before dropping to PUID/PGID.
+# runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
+# The listed capabilities are the ones required by the s6 init (chown + setuidgid).
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
 
 ## @param env Environment variables to add to the container
-# SECRET_KEY_BASE and the database password are provisioned through the
-# External Secrets Operator from OpenBao (key shbn/manyfold) and injected
-# from the release secret; do not set them here.
+# SECRET_KEY_BASE is synced from OpenBao into the release Secret by default
+# (see externalSecrets below); set externalSecrets.enabled=false and provide it
+# yourself when External Secrets is not available.
 env:
   vars: {}
   fromConfigMap: {}
@@ -69,6 +77,23 @@ envFrom:
 
   secrets: []
   #  - name: s3-config
+
+# External Secrets Operator integration. Opt-in: when enabled, the chart
+# renders a SecretStore and an ExternalSecret that sync the KV path below into
+# a Secret named after the release. Disabled by default; provide the Secret
+# yourself and reference it through `env.fromSecret` / `envFrom` otherwise.
+externalSecrets:
+  enabled: false
+  # OpenBao KV path holding SECRET_KEY_BASE (and the database password when
+  # the bundled postgres is used).
+  kvPath: manyfold
+  # SecretStore used by the ExternalSecret. Defaults to a chart-managed
+  # "openbao-<chart>" store.
+  secretStore:
+    # Name of the SecretStore.
+    name: ""
+    # Vault/OpenBao server address.
+    server: ""
 
 # Persistence configuration
 persistence:
@@ -147,6 +172,12 @@ readinessProbe:
     path: /health
     port: http
   initialDelaySeconds: 30
+startupProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 10
+  failureThreshold: 60
 
 ## @section Network Policy parameters
 networkPolicy:

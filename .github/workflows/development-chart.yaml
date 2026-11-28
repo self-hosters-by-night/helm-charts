@@ -5,6 +5,14 @@ on:
     branches: [ main, develop ]
     paths:
       - "charts/**"
+      - ".github/workflows/development-chart.yaml"
+      - ".github/config/ct.yaml"
+  pull_request:
+    paths:
+      - "charts/**"
+      - ".github/workflows/development-chart.yaml"
+      - ".github/config/ct.yaml"
+  workflow_dispatch:
 
 jobs:
   lint-and-validate:
@@ -46,3 +54,106 @@ jobs:
             helm template test-release "$chart" --debug --dry-run
           fi
         done
+
+  install:
+    runs-on: ubuntu-latest
+    needs: lint-and-validate
+    timeout-minutes: 45
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6.0.3
+      with:
+        fetch-depth: 0
+
+    - name: Set up Helm
+      uses: azure/setup-helm@v5
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Install kubectl
+      run: |
+        KUBECTL_VERSION="$(curl -sL https://dl.k8s.io/release/stable.txt)"
+        curl -sLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+        sudo install -m 0755 kubectl /usr/local/bin/kubectl
+
+    - name: Install k3s
+      run: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable=traefik --write-kubeconfig-mode=644" sh -s -
+        sudo k3s kubectl wait --for=condition=Ready node --all --timeout=180s
+        mkdir -p "$HOME/.kube"
+        sudo cp /etc/rancher/k3s/k3s.yaml "$HOME/.kube/config"
+        sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
+        echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
+        kubectl get nodes
+        kubectl get storageclass
+
+    - name: Add Helm repositories
+      run: |
+        for dir in $(ls -d charts/*/); do
+          helm dependency list "$dir" 2> /dev/null | tail +2 | head -n -1 | awk '{ print $1 " " $3 }'
+        done | sort -u | while read name url; do
+          helm repo add "$name" "$url" || true
+        done
+
+    - name: Update chart dependencies
+      run: |
+        for dir in charts/*/; do
+          [ -f "$dir/Chart.yaml" ] || continue
+          helm dependency update "$dir"
+        done
+
+    - name: Create test namespaces and apply CI fixtures
+      run: |
+        kubectl create namespace chart-testing
+        kubectl create namespace chart-testing-restricted
+        kubectl label namespace chart-testing-restricted \
+          pod-security.kubernetes.io/enforce=restricted \
+          pod-security.kubernetes.io/audit=restricted \
+          pod-security.kubernetes.io/warn=restricted
+        for manifest in charts/*/ci/manifests/*.yaml; do
+          [ -e "$manifest" ] || continue
+          kubectl -n chart-testing apply -f "$manifest"
+        done
+
+    - name: Set up chart-testing
+      uses: helm/chart-testing-action@v2
+
+    - name: Install changed charts
+      if: github.event_name == 'pull_request'
+      run: |
+        ct install \
+          --config .github/config/ct.yaml \
+          --target-branch "${{ github.base_ref }}" \
+          --excluded-charts boilerplate,template \
+          --namespace chart-testing \
+          --helm-extra-args '--timeout 15m'
+
+    - name: Install all charts
+      if: github.event_name != 'pull_request'
+      run: |
+        ct install \
+          --config .github/config/ct.yaml \
+          --all \
+          --excluded-charts boilerplate,template \
+          --namespace chart-testing \
+          --helm-extra-args '--timeout 15m'
+
+    - name: Install charts under restricted Pod Security
+      run: |
+        ct install \
+          --config .github/config/ct.yaml \
+          --charts bento,chrome,keycloak,popeye,valkey \
+          --namespace chart-testing-restricted \
+          --helm-extra-args '--timeout 15m'
+
+    - name: Collect diagnostics
+      if: failure()
+      run: |
+        kubectl get pods -A -o wide || true
+        kubectl get events -A --sort-by=.lastTimestamp | tail -50 || true
+
+    - name: Cleanup
+      if: always()
+      run: |
+        kubectl delete namespace chart-testing chart-testing-restricted --ignore-not-found
+        kubectl delete crd -l app.kubernetes.io/part-of=fission --ignore-not-found || true

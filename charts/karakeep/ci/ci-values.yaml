@@ -1,5 +1,5 @@
-externalSecrets:
-  enabled: false
 env:
-  vars:
-    NEXTAUTH_SECRET: chart-testing-secret
+  fromSecret:
+    NEXTAUTH_SECRET:
+      from: karakeep
+      key: NEXTAUTH_SECRET

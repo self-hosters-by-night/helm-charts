@@ -45,29 +45,23 @@ jobs:
           helm dependency update "$dir"
         done
 
-    - name: Install mosquitto
+    - name: Diagnose mosquitto config access
       run: |
         kubectl create namespace debug
-        helm install mosq charts/mosquitto -n debug --wait --timeout 3m || true
-        echo "=== pods"
-        kubectl -n debug get pods -o wide
-        echo "=== logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=50 || true
-        echo "=== inspect config as uid 1883"
-        kubectl -n debug run inspect --image=alpine:3.21 --restart=Never \
-          --overrides='{"spec":{"containers":[{"name":"inspect","image":"alpine:3.21","command":["sh","-c","id; ls -la /mosquitto/config; stat /mosquitto/config/mosquitto.conf; head -3 /mosquitto/config/mosquitto.conf; sleep 10"],"securityContext":{"runAsUser":1883,"runAsGroup":1883,"runAsNonRoot":true},"volumeMounts":[{"name":"config","mountPath":"/mosquitto/config"}]}],"volumes":[{"name":"config","configMap":{"name":"mosq-mosquitto","defaultMode":292}}]}}' \
-          || true
+        helm install mosq charts/mosquitto -n debug --timeout 2m || true
+        echo "=== default pod logs"
+        sleep 20
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=20 || true
+        echo "=== patched diagnostic command in the mosquitto image"
+        kubectl -n debug patch deployment mosq-mosquitto --type=json \
+          -p='[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["sh","-c","id; echo HOME=$HOME; ls -la /mosquitto; ls -la /mosquitto/config; stat /mosquitto/config/mosquitto.conf; head -3 /mosquitto/config/mosquitto.conf; echo READ_OK; sleep 300"]}]'
+        kubectl -n debug rollout status deployment/mosq-mosquitto --timeout=60s || true
         sleep 10
-        kubectl -n debug logs inspect || true
-        kubectl -n debug describe pod inspect | tail -20 || true
-
-    - name: Install postgres without persistence
-      run: |
-        helm install pg charts/postgres -n debug -f charts/postgres/ci/ci-values.yaml \
-          --set persistence.enabled=false --wait --timeout 4m || true
-        echo "=== pods"
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=40 || true
         kubectl -n debug get pods -o wide
-        echo "=== logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=postgres --tail=60 || true
-        echo "=== previous logs"
-        kubectl -n debug logs -l app.kubernetes.io/name=postgres --previous --tail=60 || true
+        echo "=== fsGroup removed"
+        helm uninstall mosq -n debug || true
+        sleep 5
+        helm install mosq2 charts/mosquitto -n debug --set podSecurityContext.fsGroup=null --wait --timeout 2m || true
+        kubectl -n debug get pods -o wide
+        kubectl -n debug logs -l app.kubernetes.io/name=mosquitto --tail=20 || true

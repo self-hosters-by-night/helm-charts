@@ -8,12 +8,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-    - name: Checkout
-      uses: actions/checkout@v7.0.1
-
-    - name: Set up Helm
-      uses: azure/setup-helm@v5.1.0
-
     - name: Install kubectl
       run: |
         KUBECTL_VERSION="$(curl -sL https://dl.k8s.io/release/stable.txt)"
@@ -21,9 +15,7 @@ jobs:
         sudo install -m 0755 kubectl /usr/local/bin/kubectl
 
     - name: Remove host AppArmor profiles
-      run: |
-        sudo aa-teardown || true
-        sudo cat /sys/kernel/security/apparmor/profiles 2>/dev/null | grep -i -E "postgres|mosq" || echo "no postgres/mosquitto profiles left"
+      run: sudo aa-teardown || true
 
     - name: Install k3s
       run: |
@@ -38,7 +30,7 @@ jobs:
         sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
         echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
 
-    - name: Trace the postgres entrypoint
+    - name: Compare root and uid 999
       run: |
         kubectl create namespace debug
         sleep 5
@@ -46,7 +38,7 @@ jobs:
         apiVersion: v1
         kind: Pod
         metadata:
-          name: pgtrace
+          name: pgroot
         spec:
           restartPolicy: Never
           containers:
@@ -56,8 +48,30 @@ jobs:
               env:
                 - name: POSTGRES_PASSWORD
                   value: chart-testing
-              ports:
-                - containerPort: 5432
+              volumeMounts:
+                - name: data
+                  mountPath: /var/lib/postgresql/18/docker
+          volumes:
+            - name: data
+              emptyDir: {}
+        ---
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: pg999
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+          containers:
+            - name: postgres
+              image: postgres:18.7
+              command: ["bash", "-x", "/usr/local/bin/docker-entrypoint.sh", "postgres"]
+              env:
+                - name: POSTGRES_PASSWORD
+                  value: chart-testing
               volumeMounts:
                 - name: data
                   mountPath: /var/lib/postgresql/18/docker
@@ -65,9 +79,11 @@ jobs:
             - name: data
               emptyDir: {}
         EOF
-        sleep 60
+        sleep 45
         kubectl -n debug get pods
-        kubectl -n debug logs pgtrace --tail=60 || true
-        kubectl -n debug describe pod pgtrace | tail -25 || true
-        echo "=== previous"
-        kubectl -n debug logs pgtrace --previous --tail=60 || true
+        echo "=== pgroot logs"
+        kubectl -n debug logs pgroot --tail=25 || true
+        echo "=== pg999 logs"
+        kubectl -n debug logs pg999 --tail=25 || true
+        echo "=== pgroot process state"
+        kubectl -n debug exec pgroot -- sh -c 'for p in /proc/[0-9]*; do echo "$p $(tr "\0" " " < $p/cmdline) state=$(awk "/^State:/{print \$2}" $p/status) wchan=$(cat $p/wchan 2>/dev/null)"; done' 2>&1 | head -20 || true

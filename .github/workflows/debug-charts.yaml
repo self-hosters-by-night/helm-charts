@@ -38,6 +38,9 @@ jobs:
           name: trace
         spec:
           restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: Unconfined
           containers:
             - name: trace
               image: eclipse-mosquitto:2.1.2-alpine

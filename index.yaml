@@ -283,6 +283,16 @@ entries:
     version: 0.1.0
   boilerplate:
   - apiVersion: v2
+    created: "2026-11-29T17:52:40.091447169Z"
+    description: Boilerplate templates
+    digest: bc8370271570217115206c512a8925ba9b6bbffa5ba109bc9de159c65355c550
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/boilerplate.png
+    name: boilerplate
+    type: library
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/boilerplate-0.18.1/boilerplate-0.18.1.tgz
+    version: 0.18.1
+  - apiVersion: v2
     created: "2026-11-29T14:07:06.884625029Z"
     description: Boilerplate templates
     digest: df3ed5eaf4978002f2de4dfcd7e4b3eba0c824b33be3717d37676d16a0a690e5
@@ -3090,4 +3100,4 @@ entries:
     urls:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/valkey-0.1.0/valkey-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-29T14:07:09.143861789Z"
+generated: "2026-11-29T17:52:40.091741566Z"

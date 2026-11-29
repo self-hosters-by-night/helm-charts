@@ -22,17 +22,15 @@ spec:
     spec:
       {{- include "boilerplate.images.pullSecrets" (dict "image" .Values.myapp.image "global" .Values.global) | nindent 6 }}
       serviceAccountName: {{ include "boilerplate.names.serviceAccountName" . }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
+      {{- if .Values.podSecurityContext }}
+      {{- include "boilerplate.securityContext" (dict "securityContext" .Values.podSecurityContext "global" .Values.global) | nindent 6 }}
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: {{ include "boilerplate.images.image" (dict "image" .Values.myapp.image "global" .Values.global "chart" .Chart) }}
           imagePullPolicy: {{ include "boilerplate.images.pullPolicy" (dict "image" .Values.myapp.image "global" .Values.global) }}
-          {{- with .Values.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
+          {{- if .Values.securityContext }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.securityContext "global" .Values.global) | nindent 10 }}
           {{- end }}
           ports:
             - name: http

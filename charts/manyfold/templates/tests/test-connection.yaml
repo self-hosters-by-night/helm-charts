@@ -7,20 +7,19 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 65534
-    runAsGroup: 65534
-    seccompProfile:
-      type: RuntimeDefault
+  {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+    "runAsNonRoot" true
+    "runAsUser" 65534
+    "runAsGroup" 65534
+    "seccompProfile" (dict "type" "RuntimeDefault")
+  ) "global" .Values.global) | nindent 2 }}
   containers:
     - name: wget
       image: busybox
-      securityContext:
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop:
-            - ALL
+      {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+        "allowPrivilegeEscalation" false
+        "capabilities" (dict "drop" (list "ALL"))
+      ) "global" .Values.global) | nindent 6 }}
       # / redirects (single-user auto-login bounce) and loops; probe /health.
       command: ['wget']
       args: ['-q', '-O', '/dev/null', 'http://{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.port }}/health']

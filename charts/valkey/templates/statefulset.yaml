@@ -97,10 +97,7 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.securityContext "global" .Values.global) | nindent 10 }}
           {{- if or .Values.persistence.enabled .Values.extraVolumeMounts }}
           volumeMounts:
             {{- if .Values.persistence.enabled }}
@@ -112,10 +109,7 @@ spec:
               mountPath: {{ tpl .mountPath $ | quote }}
             {{- end }}
           {{- end }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "boilerplate.securityContext" (dict "securityContext" .Values.podSecurityContext "global" .Values.global) | nindent 6 }}
       {{- with .Values.extraVolumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

@@ -26,10 +26,7 @@ spec:
           "localImagePullSecrets" .Values.image.pullSecrets
         ) | nindent 6
       }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "boilerplate.securityContext" (dict "securityContext" .Values.podSecurityContext "global" .Values.global) | nindent 6 }}
       {{- with .Values.initContainers }}
       initContainers:
         {{- toYaml . | nindent 8 }}
@@ -74,8 +71,7 @@ spec:
             failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.securityContext "global" .Values.global) | nindent 10 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

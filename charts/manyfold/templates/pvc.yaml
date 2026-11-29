@@ -1,35 +1,26 @@
-{{- if and .Values.persistence.config.enabled (not .Values.persistence.config.existingClaim) }}
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ printf "%s-config" (include "boilerplate.names.fullname" .) }}
-  labels:
-    {{- include "boilerplate.labels.standard" . | nindent 4 }}
-spec:
-  {{- if .Values.persistence.config.storageClass }}
-  storageClassName: {{ .Values.persistence.config.storageClass | quote }}
-  {{- end }}
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{ .Values.persistence.config.size | default "1Gi" | quote }}
+{{- $labels := include "boilerplate.labels.standard" . | fromYaml }}
+{{- $config := .Values.persistence.config }}
+{{- $libraries := .Values.persistence.libraries }}
+{{- if and $config.enabled (not $config.existingClaim) }}
+{{- $pvc := dict
+  "name" (printf "%s-config" (include "boilerplate.names.fullname" .))
+  "storage" ($config.size | default "1Gi")
+  "accessModes" (list "ReadWriteOnce")
+  "labels" $labels
+  "global" .Values.global
+}}
+{{- with $config.storageClass }}{{ $pvc = set $pvc "storageClass" . }}{{ end }}
+{{- include "boilerplate.storage.pvc" $pvc }}
 {{- end }}
+{{- if and $libraries.enabled (not $libraries.existingClaim) }}
+{{- $pvc := dict
+  "name" (printf "%s-libraries" (include "boilerplate.names.fullname" .))
+  "storage" ($libraries.size | default "10Gi")
+  "accessModes" (list "ReadWriteOnce")
+  "labels" $labels
+  "global" .Values.global
+}}
+{{- with $libraries.storageClass }}{{ $pvc = set $pvc "storageClass" . }}{{ end }}
 ---
-{{- if and .Values.persistence.libraries.enabled (not .Values.persistence.libraries.existingClaim) }}
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ printf "%s-libraries" (include "boilerplate.names.fullname" .) }}
-  labels:
-    {{- include "boilerplate.labels.standard" . | nindent 4 }}
-spec:
-  {{- if .Values.persistence.libraries.storageClass }}
-  storageClassName: {{ .Values.persistence.libraries.storageClass | quote }}
-  {{- end }}
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{ .Values.persistence.libraries.size | default "10Gi" | quote }}
+{{ include "boilerplate.storage.pvc" $pvc }}
 {{- end }}

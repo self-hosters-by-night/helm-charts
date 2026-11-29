@@ -2,7 +2,7 @@ apiVersion: v2
 name: valkey
 description: "Valkey is a high-performance key/value datastore supporting workloads like caching and message queues."
 type: application
-version: 0.2.0
+version: 0.2.1
 appVersion: "9.1.3"
 icon: https://avatars.githubusercontent.com/u/97776161
 annotations:
@@ -12,5 +12,5 @@ maintainers:
     email: git@facorazza.com
 dependencies:
   - name: boilerplate
-    version: 0.17.0
+    version: 0.18.1
     repository: "https://self-hosters-by-night.github.io/helm-charts"

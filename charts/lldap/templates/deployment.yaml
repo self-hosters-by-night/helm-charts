@@ -29,10 +29,7 @@ spec:
           "localImagePullSecrets" .Values.image.pullSecrets
         ) | nindent 6
       }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "boilerplate.securityContext" (dict "securityContext" .Values.podSecurityContext "global" .Values.global) | nindent 6 }}
       {{- $db := .Values.postgres | default dict }}
       {{- $cnpg := $db.cnpg | default dict }}
       {{- $cnpgName := $cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
@@ -44,14 +41,13 @@ spec:
         - name: wait-for-database-migration
           image: {{ $migration.image | default "postgres:18.7" | quote }}
           imagePullPolicy: IfNotPresent
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 65534
-            runAsGroup: 65534
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
+          {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+            "runAsNonRoot" true
+            "runAsUser" 65534
+            "runAsGroup" 65534
+            "allowPrivilegeEscalation" false
+            "capabilities" (dict "drop" (list "ALL"))
+          ) "global" .Values.global) | nindent 10 }}
           env:
             - name: LLDAP_DATABASE_URL
               valueFrom:
@@ -123,10 +119,7 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.securityContext "global" .Values.global) | nindent 10 }}
           volumeMounts:
             {{- if .Values.persistence.enabled }}
             - name: data

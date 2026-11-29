@@ -49,25 +49,23 @@ spec:
         {{- include "boilerplate.labels.selectorLabels" . | nindent 8 }}
     spec:
       restartPolicy: Never
-      securityContext:
-        runAsUser: 0
-        runAsGroup: 0
-        fsGroup: 65534
-        seccompProfile:
-          type: RuntimeDefault
+      {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+        "runAsUser" 0
+        "runAsGroup" 0
+        "fsGroup" 65534
+        "seccompProfile" (dict "type" "RuntimeDefault")
+      ) "global" .Values.global) | nindent 6 }}
       containers:
         - name: dump
           image: {{ $migration.image | default "postgres:18.7" | quote }}
           imagePullPolicy: IfNotPresent
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-              add:
-                - CHOWN
-                - DAC_OVERRIDE
-                - FOWNER
+          {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+            "allowPrivilegeEscalation" false
+            "capabilities" (dict
+              "drop" (list "ALL")
+              "add" (list "CHOWN" "DAC_OVERRIDE" "FOWNER")
+            )
+          ) "global" .Values.global) | nindent 10 }}
           env:
             - name: PGHOST
               value: {{ $sourceHost | quote }}
@@ -120,25 +118,23 @@ spec:
         {{- include "boilerplate.labels.selectorLabels" . | nindent 8 }}
     spec:
       restartPolicy: Never
-      securityContext:
-        runAsUser: 0
-        runAsGroup: 0
-        fsGroup: 65534
-        seccompProfile:
-          type: RuntimeDefault
+      {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+        "runAsUser" 0
+        "runAsGroup" 0
+        "fsGroup" 65534
+        "seccompProfile" (dict "type" "RuntimeDefault")
+      ) "global" .Values.global) | nindent 6 }}
       containers:
         - name: restore
           image: {{ $migration.image | default "postgres:18.7" | quote }}
           imagePullPolicy: IfNotPresent
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-              add:
-                - CHOWN
-                - DAC_OVERRIDE
-                - FOWNER
+          {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+            "allowPrivilegeEscalation" false
+            "capabilities" (dict
+              "drop" (list "ALL")
+              "add" (list "CHOWN" "DAC_OVERRIDE" "FOWNER")
+            )
+          ) "global" .Values.global) | nindent 10 }}
           env:
             - name: LLDAP_DATABASE_URL
               valueFrom:

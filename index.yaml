@@ -283,6 +283,16 @@ entries:
     version: 0.1.0
   boilerplate:
   - apiVersion: v2
+    created: "2026-11-29T14:07:06.884625029Z"
+    description: Boilerplate templates
+    digest: df3ed5eaf4978002f2de4dfcd7e4b3eba0c824b33be3717d37676d16a0a690e5
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/boilerplate.png
+    name: boilerplate
+    type: library
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/boilerplate-0.18.0/boilerplate-0.18.0.tgz
+    version: 0.18.0
+  - apiVersion: v2
     created: "2026-11-28T09:55:27.346602107Z"
     description: Boilerplate templates
     digest: c7823889738b78575ca1eb86c33729a3150a704b011ce93070f15587d34dd788
@@ -485,6 +495,24 @@ entries:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/boilerplate-0.1.0/boilerplate-0.1.0.tgz
     version: 0.1.0
   chrome:
+  - apiVersion: v2
+    appVersion: "124"
+    created: "2026-11-29T14:07:07.067763619Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: A Helm chart to deploy headless Chrome browser in Kubernetes.
+    digest: 74ef5f3461146998e5727b87c84e98f4ae9059294fc3dc501664deebc6553c84
+    icon: https://upload.wikimedia.org/wikipedia/commons/archive/e/e1/20230720031433%21Google_Chrome_icon_%28February_2022%29.svg
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: chrome
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/chrome-0.7.1/chrome-0.7.1.tgz
+    version: 0.7.1
   - apiVersion: v2
     appVersion: "124"
     created: "2026-11-28T09:39:06.12079844Z"
@@ -708,6 +736,32 @@ entries:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/fission-crds-1.20.5/fission-crds-1.20.5.tgz
     version: 1.20.5
   karakeep:
+  - apiVersion: v2
+    appVersion: 0.27.1
+    created: "2026-11-29T14:07:07.285351839Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    - condition: chrome.enabled
+      name: chrome
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.5.1
+    - name: meilisearch
+      repository: https://meilisearch.github.io/meilisearch-kubernetes
+      version: 0.42.0
+    description: A Helm chart for Karakeep - AI-powered knowledge management and bookmark
+      organizer
+    digest: 9c2f8f381fd10a59fcea46f1bc935b1e4a391b4ee946752fa871d6e60eb2cb26
+    icon: https://avatars.githubusercontent.com/u/202258986
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: karakeep
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/karakeep-3.0.0/karakeep-3.0.0.tgz
+    version: 3.0.0
   - apiVersion: v2
     appVersion: 0.27.1
     created: "2026-11-28T09:39:06.244015974Z"
@@ -1099,6 +1153,16 @@ entries:
   keycloak:
   - apiVersion: v2
     appVersion: 26.8.2
+    created: "2026-11-29T14:07:07.499154497Z"
+    description: A Helm chart for Kubernetes
+    digest: 0d223be24e2bf80b94cfe32a4a94cb26a783c16859a301f118ce7cc5521b05b7
+    name: keycloak
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/keycloak-0.3.1/keycloak-0.3.1.tgz
+    version: 0.3.1
+  - apiVersion: v2
+    appVersion: 26.8.2
     created: "2026-11-28T09:39:06.364579883Z"
     description: A Helm chart for Kubernetes
     digest: a824f7d9f7027d8d86341b5586357af54cf5fd4969a1306ed1a45cb90d2a1a42
@@ -1128,6 +1192,31 @@ entries:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/keycloak-0.1.1/keycloak-0.1.1.tgz
     version: 0.1.1
   lldap:
+  - annotations:
+      artifacthub.io/category: security
+    apiVersion: v2
+    appVersion: 0.6.3
+    created: "2026-11-29T14:07:07.66745171Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: A Helm chart for LLDAP, a lightweight authentication server that
+      provides an opinionated and simplified LDAP interface for authentication.
+    digest: c0c27b24dd4aee167ec83fefcd2e8758de918e925be61e80371165e5302950b1
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/lldap.png
+    keywords:
+    - ldap
+    - authentication
+    - directory
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: lldap
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/lldap-0.8.0/lldap-0.8.0.tgz
+    version: 0.8.0
   - annotations:
       artifacthub.io/category: security
     apiVersion: v2
@@ -1269,6 +1358,29 @@ entries:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/lldap-0.3.0/lldap-0.3.0.tgz
     version: 0.3.0
   manyfold:
+  - annotations:
+      artifacthub.io/category: storage
+    apiVersion: v2
+    appVersion: 0.154.1
+    created: "2026-11-29T14:07:07.843603337Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    - name: valkey
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.2.0
+    description: Manyfold is a self-hosted digital asset manager for 3d print files.
+    digest: 7fc8e86db06a2315df50787809e8500e8f410892ccad546a29946481cfb4d2ab
+    icon: https://raw.githubusercontent.com/manyfold3d/manyfold/main/app/frontend/images/roundel.svg
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: manyfold
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/manyfold-2.0.0/manyfold-2.0.0.tgz
+    version: 2.0.0
   - annotations:
       artifacthub.io/category: storage
     apiVersion: v2
@@ -1649,6 +1761,34 @@ entries:
       artifacthub.io/category: streaming-messaging
     apiVersion: v2
     appVersion: 2.1.2
+    created: "2026-11-29T14:07:08.071095647Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: A Helm chart for Eclipse Mosquitto MQTT broker. Provides a secure,
+      lightweight, and reliable messaging solution for IoT and other applications.
+    digest: b590c469b57ba0babad5146d9be0403d828a8ce08e0f36a1c7681082687e0970
+    icon: https://raw.githubusercontent.com/docker-library/docs/757578e3a44e5460a8a11d32a81776f8b74231a9/eclipse-mosquitto/logo.png
+    keywords:
+    - mqtt
+    - mosquitto
+    - broker
+    - iot
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: mosquitto
+    sources:
+    - https://github.com/eclipse/mosquitto
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/mosquitto-0.7.1/mosquitto-0.7.1.tgz
+    version: 0.7.1
+  - annotations:
+      artifacthub.io/category: streaming-messaging
+    apiVersion: v2
+    appVersion: 2.1.2
     created: "2026-11-28T09:39:06.622684334Z"
     dependencies:
     - name: boilerplate
@@ -1889,6 +2029,40 @@ entries:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/mosquitto-0.1.0/mosquitto-0.1.0.tgz
     version: 0.1.0
   popeye:
+  - annotations:
+      artifacthub.io/category: security
+      artifacthub.io/screenshots: |
+        - title: Console Output
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/console.png"
+        - title: HTML Output
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/html.png"
+        - title: JSON Output
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/json.png"
+        - title: Dashboard
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/pop-dash.png"
+        - title: Score A
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/score-a.png"
+        - title: Score D
+          url: "https://raw.githubusercontent.com/derailed/popeye/refs/heads/master/assets/screens/score-d.png"
+    apiVersion: v2
+    appVersion: v0.22.1
+    created: "2026-11-29T14:07:08.305420308Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: Popeye is a utility that scans live Kubernetes clusters and reports
+      potential issues with deployed resources and configurations.
+    digest: 6c14a0028dd31d7d8cc2b5b72effa9a23ac8a0fdec1a72719d728c040faf8b50
+    icon: https://raw.githubusercontent.com/derailed/popeye/master/assets/popeye_logo.png
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: popeye
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/popeye-0.7.1/popeye-0.7.1.tgz
+    version: 0.7.1
   - annotations:
       artifacthub.io/category: security
       artifacthub.io/screenshots: |
@@ -2235,6 +2409,28 @@ entries:
       artifacthub.io/category: database
     apiVersion: v2
     appVersion: "18.7"
+    created: "2026-11-29T14:07:08.456685035Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    deprecated: true
+    description: Postgres is an object-relational database system that provides reliability
+      and data integrity.
+    digest: 56423be04a268ea951844ca52d72a9a597dfafc0c910c4758eb888a814e70a45
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/postgresql.png
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: postgres
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/postgres-0.14.6/postgres-0.14.6.tgz
+    version: 0.14.6
+  - annotations:
+      artifacthub.io/category: database
+    apiVersion: v2
+    appVersion: "18.7"
     created: "2026-11-28T09:39:06.856302339Z"
     dependencies:
     - name: boilerplate
@@ -2528,6 +2724,26 @@ entries:
   searxng:
   - apiVersion: v2
     appVersion: 2026.11.15-2d500cb6b
+    created: "2026-11-29T14:07:08.698992259Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: A Helm chart SearXNG, a free internet metasearch engine which aggregates
+      results from various search services and databases. Users are neither tracked
+      nor profiled.
+    digest: 3c139230545f15f73b98c7e4ae8d8d6ee69c1e3a1c87f79060b6d00c4027b43e
+    icon: https://avatars.githubusercontent.com/u/80454229
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: searxng
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/searxng-1.4.1/searxng-1.4.1.tgz
+    version: 1.4.1
+  - apiVersion: v2
+    appVersion: 2026.11.15-2d500cb6b
     created: "2026-11-28T09:39:06.960093791Z"
     dependencies:
     - name: boilerplate
@@ -2739,6 +2955,24 @@ entries:
     version: 0.1.0
   template:
   - apiVersion: v2
+    created: "2026-11-29T14:07:08.884605785Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.17.0
+    description: A template Helm chart to demostrate the usage of the boilerplate
+      library chart.
+    digest: 87466766693abc7930c64ce23ecaed119a5d19bb6da6c17a8e2d227301b30076
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/template.png
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: template
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/template-0.8.0/template-0.8.0.tgz
+    version: 0.8.0
+  - apiVersion: v2
     created: "2026-08-22T13:13:15.245547096Z"
     dependencies:
     - name: boilerplate
@@ -2856,4 +3090,4 @@ entries:
     urls:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/valkey-0.1.0/valkey-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-28T09:55:27.34715124Z"
+generated: "2026-11-29T14:07:09.143861789Z"

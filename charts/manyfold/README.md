@@ -57,4 +57,4 @@ CloudNativePG Cluster:
 
 The old StatefulSet is removed by the upgrade; its PVCs are retained by
 Kubernetes and can be deleted after the migration is verified.
-- `SECRET_KEY_BASE` is read from a Secret you provide (`env.fromSecret` defaults to the release Secret). Enabling `externalSecrets.enabled` renders a chart-managed `SecretStore`/`ExternalSecret` (through the boilerplate library) that syncs the KV path `externalSecrets.kvPath` into that Secret. Otherwise create the Secret yourself or set `env.fromSecret: null` and use `env.vars`.
+- `SECRET_KEY_BASE` is read from a Secret you provide (`env.fromSecret` defaults to the release Secret). Enabling `externalSecrets.enabled` renders a chart-managed `SecretStore`/`ExternalSecret` (through the boilerplate library) that syncs the KV path `externalSecrets.kvPath` into that Secret; `externalSecrets.secretStore.name` and `.server` are required when it is enabled. Otherwise create the Secret yourself or set `env.fromSecret: null` and use `env.vars`.

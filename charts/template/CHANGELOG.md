@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Opt-in ExternalSecret rendering through the boilerplate library, including an optional
-  chart-managed SecretStore.
+- Opt-in ExternalSecret rendering through the boilerplate library, including a
+  chart-managed SecretStore. The SecretStore name and server are required when
+  `secret.create` is true.
 
 ### Changed
 

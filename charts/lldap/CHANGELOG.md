@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Replaced the chart-managed secret and SecretStore templates with boilerplate-based
   ExternalSecret templates.
+- The `externalSecrets.secretStore.name` and `.server` values are now required when the
+  External Secrets integration is enabled.
 - Removed the leftover `NEXTAUTH_SECRET` default; application secrets are read from the
   release Secret.
 - Passed the chart root to the boilerplate environment helpers, as required by boilerplate 0.17.0.

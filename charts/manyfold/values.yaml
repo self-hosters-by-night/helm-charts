@@ -52,7 +52,7 @@ securityContext:
       - SETUID
 
 ## @param env Environment variables to add to the container
-# SECRET_KEY_BASE is synced from OpenBao into the release Secret by default
+# SECRET_KEY_BASE is synced from the external secret store into the release Secret by default
 # (see externalSecrets below); set externalSecrets.enabled=false and provide it
 # yourself when External Secrets is not available.
 env:
@@ -84,14 +84,14 @@ envFrom:
 # yourself and reference it through `env.fromSecret` / `envFrom` otherwise.
 externalSecrets:
   enabled: false
-  # OpenBao KV path holding SECRET_KEY_BASE.
+  # KV path holding SECRET_KEY_BASE.
   kvPath: manyfold
-  # SecretStore used by the ExternalSecret. Defaults to a chart-managed
-  # "openbao-<chart>" store.
+  # SecretStore used by the ExternalSecret. Both fields are required when
+  # externalSecrets.enabled is true.
   secretStore:
-    # Name of the SecretStore.
+    # Name of the SecretStore to create.
     name: ""
-    # Vault/OpenBao server address.
+    # Vault server address.
     server: ""
 
 # Persistence configuration

@@ -150,26 +150,26 @@ config:
 # LLDAP_LDAP_USER_PASS and, when SMTP password reset is enabled,
 # LLDAP_SMTP_OPTIONS__PASSWORD.
 # Set externalSecrets.enabled=true to have the chart create that Secret from
-# OpenBao through the External Secrets Operator.
+# an external secret store through the External Secrets Operator.
 secrets:
   # Name of an externally managed Secret to read from. When empty,
   # "<release fullname>-secret" is used.
   existingSecret: ""
 
 # External Secrets Operator integration. Opt-in: when enabled, the chart
-# renders a SecretStore and an ExternalSecret that sync the OpenBao KV path
-# below into "<release fullname>-secret". The Secret must contain
+# renders a SecretStore and an ExternalSecret that sync the KV path below into
+# "<release fullname>-secret". The Secret must contain
 # LLDAP_JWT_SECRET, LLDAP_KEY_SEED and LLDAP_LDAP_USER_PASS.
 externalSecrets:
   enabled: false
-  # OpenBao KV path synced by the ExternalSecret.
+  # KV path synced by the ExternalSecret.
   kvPath: lldap
-  # SecretStore used by the ExternalSecret. Defaults to a chart-managed
-  # "openbao-<chart>" store.
+  # SecretStore used by the ExternalSecret. Both fields are required when
+  # externalSecrets.enabled is true.
   secretStore:
-    # Name of the SecretStore.
+    # Name of the SecretStore to create.
     name: ""
-    # Vault/OpenBao server address.
+    # Vault server address.
     server: ""
 
 # Service configuration

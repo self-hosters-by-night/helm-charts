@@ -16,7 +16,7 @@ helm install lldap self-hosters-by-night/lldap
 
 ## Notes
 
-- The chart does not create the application Secret. It reads `secrets.existingSecret` when set, otherwise `<release fullname>-secret`; that Secret must contain `LLDAP_JWT_SECRET`, `LLDAP_KEY_SEED`, `LLDAP_LDAP_USER_PASS` (and `LLDAP_SMTP_OPTIONS__PASSWORD` when SMTP password reset is enabled). Enabling `externalSecrets.enabled` renders a `SecretStore` and an `ExternalSecret` (through the boilerplate library) that sync the OpenBao KV path `externalSecrets.kvPath` into `<release fullname>-secret`.
+- The chart does not create the application Secret. It reads `secrets.existingSecret` when set, otherwise `<release fullname>-secret`; that Secret must contain `LLDAP_JWT_SECRET`, `LLDAP_KEY_SEED`, `LLDAP_LDAP_USER_PASS` (and `LLDAP_SMTP_OPTIONS__PASSWORD` when SMTP password reset is enabled). Enabling `externalSecrets.enabled` renders a `SecretStore` and an `ExternalSecret` (through the boilerplate library) that sync the KV path `externalSecrets.kvPath` into `<release fullname>-secret`. The SecretStore name and server (`externalSecrets.secretStore.name` and `externalSecrets.secretStore.server`) are required when the integration is enabled.
 
 - Enable PostgreSQL with `postgres.enabled=true`. This deploys a CloudNativePG `Cluster` (`postgresql.cnpg.io/v1`) and injects its generated `<cluster>-app` `uri` as `LLDAP_DATABASE_URL`. The CloudNativePG operator must be installed in the cluster.
 - To use an existing PostgreSQL database instead, leave `postgres.enabled=false` and set `postgres.external.url` (or point `postgres.external.existingSecret` at a Secret whose key contains the URL). The legacy `config.database.url` value is still supported for simple URLs.

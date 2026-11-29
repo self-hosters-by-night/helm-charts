@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ExternalSecret resources, rendered through the boilerplate library, for `NEXTAUTH_SECRET`
   and the Meilisearch master key.
-- Optional SecretStore configuration via `externalSecrets.secretStore`.
+- SecretStore configuration via `externalSecrets.secretStore`; the name and server are
+  required when External Secrets is enabled.
 - CI values and manifests for chart-testing.
 
 ### Changed

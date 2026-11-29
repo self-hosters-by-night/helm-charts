@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Replaced the chart-managed secret and SecretStore templates with boilerplate-based
   ExternalSecret templates.
+- The `externalSecrets.secretStore.name` and `.server` values are now required when the
+  External Secrets integration is enabled.
 - Hardened the default pod and container security contexts (`RuntimeDefault` seccomp profile,
   no privilege escalation, all capabilities dropped except the ones required by the s6 init).
 - Updated the bundled `valkey` dependency to 0.2.0.

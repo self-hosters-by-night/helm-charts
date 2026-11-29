@@ -82,16 +82,16 @@ envFrom:
 # SecretStore and ExternalSecrets that sync the KV paths below.
 externalSecrets:
   enabled: false
-  # OpenBao KV path holding NEXTAUTH_SECRET.
+  # KV path holding NEXTAUTH_SECRET.
   kvPath: shbn/karakeep
-  # OpenBao KV path holding the Meilisearch master key.
+  # KV path holding the Meilisearch master key.
   meilisearchKvPath: shbn/karakeep/meilisearch
-  # SecretStore used by the ExternalSecrets. Defaults to a chart-managed
-  # "openbao-<chart>" store.
+  # SecretStore used by the ExternalSecrets. Both fields are required when
+  # externalSecrets.enabled is true.
   secretStore:
-    # Name of the SecretStore.
+    # Name of the SecretStore to create.
     name: ""
-    # Vault/OpenBao server address.
+    # Vault server address.
     server: ""
 
 ## @section configuration
@@ -365,8 +365,8 @@ meilisearch:
     MEILI_NO_ANALYTICS: true
     MEILI_ENV: production
   auth:
-    # The Meilisearch master key is synced from OpenBao into this Secret by the
-    # chart's ExternalSecret (see externalSecrets).
+    # The Meilisearch master key is synced from the external secret store into
+    # this Secret by the chart's ExternalSecret (see externalSecrets).
     existingMasterKeySecret: "meilisearch"
   persistence:
     # -- Enable persistence using PVC

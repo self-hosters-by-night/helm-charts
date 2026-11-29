@@ -194,18 +194,18 @@ persistence:
 
 # Secret configuration
 # When enabled, the chart renders a SecretStore and an ExternalSecret (via the
-# boilerplate library) that sync the OpenBao KV path below into a Secret named
-# after the release.
+# boilerplate library) that sync the KV path below into a Secret named after
+# the release.
 secret:
   create: false
   annotations: {}
   # path: "shbn/example"
-  # SecretStore created alongside the ExternalSecret. Defaults to a chart-managed
-  # "openbao-<chart>" store.
+  # SecretStore created alongside the ExternalSecret. Both fields are required
+  # when secret.create is true.
   secretStore:
-    # Name of the SecretStore.
+    # Name of the SecretStore to create.
     name: ""
-    # Vault/OpenBao server address.
+    # Vault server address.
     server: ""
 
 # ConfigMap configuration

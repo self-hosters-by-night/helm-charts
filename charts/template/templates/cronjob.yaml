@@ -83,9 +83,8 @@ spec:
               args:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
-              {{- with .Values.cronjob.securityContext }}
-              securityContext:
-                {{- toYaml . | nindent 16 }}
+              {{- if .Values.cronjob.securityContext }}
+              {{- include "boilerplate.securityContext" (dict "securityContext" .Values.cronjob.securityContext "global" .Values.global) | nindent 14 }}
               {{- end }}
               {{- with .Values.cronjob.resources }}
               resources:
@@ -107,9 +106,8 @@ spec:
           tolerations:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.cronjob.podSecurityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
+          {{- if .Values.cronjob.podSecurityContext }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.cronjob.podSecurityContext "global" .Values.global) | nindent 10 }}
           {{- end }}
           {{- if .Values.cronjob.extraVolumes }}
           volumes:

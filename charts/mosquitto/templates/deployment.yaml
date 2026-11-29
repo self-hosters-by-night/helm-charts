@@ -27,10 +27,7 @@ spec:
         ) | nindent 6
       }}
       serviceAccountName: {{ include "boilerplate.names.serviceAccountName" . }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "boilerplate.securityContext" (dict "securityContext" .Values.podSecurityContext "global" .Values.global) | nindent 6 }}
       containers:
         - name: {{ .Chart.Name }}
           {{- include "boilerplate.images.image"
@@ -66,10 +63,7 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+          {{- include "boilerplate.securityContext" (dict "securityContext" .Values.securityContext "global" .Values.global) | nindent 10 }}
           volumeMounts:
             - name: config
               mountPath: /mosquitto/config

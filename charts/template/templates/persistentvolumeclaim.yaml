@@ -1,37 +1,17 @@
 {{- if .Values.persistence.enabled }}
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ include "boilerplate.names.fullname" . }}
-  labels:
-    {{- include "boilerplate.labels.standard" . | nindent 4 }}
-  {{- with .Values.persistence.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
-spec:
-  accessModes:
-    {{- range .Values.persistence.accessModes }}
-    - {{ . | quote }}
-    {{- end }}
-  resources:
-    requests:
-      storage: {{ .Values.persistence.size | quote }}
-  {{- if .Values.persistence.storageClass }}
-  {{- if (eq "-" .Values.persistence.storageClass) }}
-  storageClassName: ""
-  {{- else }}
-  storageClassName: {{ .Values.persistence.storageClass | quote }}
-  {{- end }}
-  {{- end }}
-  {{- with .Values.persistence.selector }}
-  selector:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with .Values.persistence.volumeName }}
-  volumeName: {{ . }}
-  {{- end }}
-  {{- with .Values.persistence.volumeMode }}
-  volumeMode: {{ . }}
-  {{- end }}
+{{- $pvc := dict
+  "name" (include "boilerplate.names.fullname" .)
+  "storage" .Values.persistence.size
+  "accessModes" .Values.persistence.accessModes
+  "annotations" .Values.persistence.annotations
+  "labels" (include "boilerplate.labels.standard" . | fromYaml)
+  "global" .Values.global
+}}
+{{- with .Values.persistence.storageClass }}
+{{- if eq . "-" }}{{ $pvc = set $pvc "storageClass" "" }}{{ else }}{{ $pvc = set $pvc "storageClass" . }}{{ end }}
+{{- end }}
+{{- with .Values.persistence.selector }}{{ $pvc = set $pvc "selector" . }}{{ end }}
+{{- with .Values.persistence.volumeName }}{{ $pvc = set $pvc "volumeName" . }}{{ end }}
+{{- with .Values.persistence.volumeMode }}{{ $pvc = set $pvc "volumeMode" . }}{{ end }}
+{{- include "boilerplate.storage.pvc" $pvc }}
 {{- end }}

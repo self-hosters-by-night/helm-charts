@@ -7,20 +7,19 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 65534
-    runAsGroup: 65534
-    seccompProfile:
-      type: RuntimeDefault
+  {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+    "runAsNonRoot" true
+    "runAsUser" 65534
+    "runAsGroup" 65534
+    "seccompProfile" (dict "type" "RuntimeDefault")
+  ) "global" .Values.global) | nindent 2 }}
   containers:
     - name: mosquitto-test
       image: eclipse-mosquitto:latest
-      securityContext:
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop:
-            - ALL
+      {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+        "allowPrivilegeEscalation" false
+        "capabilities" (dict "drop" (list "ALL"))
+      ) "global" .Values.global) | nindent 6 }}
       command: ['mosquitto_pub']
       args: ['-h', '{{ include "boilerplate.names.fullname" . }}', '-p', '{{ .Values.service.port }}', '-t', 'test/topic', '-m', 'test message']
   restartPolicy: Never

@@ -2,7 +2,7 @@ apiVersion: v2
 name: manyfold
 description: "Manyfold is a self-hosted digital asset manager for 3d print files."
 type: application
-version: 2.0.0
+version: 2.0.1
 appVersion: "0.154.1"
 icon: https://raw.githubusercontent.com/manyfold3d/manyfold/main/app/frontend/images/roundel.svg
 annotations:
@@ -12,7 +12,7 @@ maintainers:
     email: git@facorazza.com
 dependencies:
   - name: boilerplate
-    version: 0.17.0
+    version: 0.18.1
     repository: "https://self-hosters-by-night.github.io/helm-charts"
   - name: valkey
     version: 0.2.0

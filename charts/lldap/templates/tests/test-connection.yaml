@@ -7,20 +7,19 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 65534
-    runAsGroup: 65534
-    seccompProfile:
-      type: RuntimeDefault
+  {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+    "runAsNonRoot" true
+    "runAsUser" 65534
+    "runAsGroup" 65534
+    "seccompProfile" (dict "type" "RuntimeDefault")
+  ) "global" .Values.global) | nindent 2 }}
   containers:
     - name: wget
       image: busybox
-      securityContext:
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop:
-            - ALL
+      {{- include "boilerplate.securityContext" (dict "securityContext" (dict
+        "allowPrivilegeEscalation" false
+        "capabilities" (dict "drop" (list "ALL"))
+      ) "global" .Values.global) | nindent 6 }}
       # Discard the body: the test pod runs unprivileged and cannot create
       # index.html in the working directory.
       command: ['wget']

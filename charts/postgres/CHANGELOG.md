@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Render the pod and container security contexts through
+  `boilerplate.securityContext`.
+- Bumped the `boilerplate` dependency to 0.18.1.
 - Added a `RuntimeDefault` seccomp profile to the pod security context.
 - Kept the root bootstrap that the upstream image requires and dropped all Linux
   capabilities except the ones the entrypoint uses (`CHOWN`, `DAC_OVERRIDE`, `FOWNER`,

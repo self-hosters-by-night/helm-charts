@@ -8,7 +8,7 @@ Usage: {{ include "boilerplate.securityContext" ( dict "securityContext" .securi
 {{- if and .global (hasKey .global "securityContext") .global.securityContext -}}
 {{- $globalSecurityContext = .global.securityContext -}}
 {{- end -}}
-{{- $securityContext := mergeOverwrite $globalSecurityContext (.securityContext | default dict) -}}
+{{- $securityContext := mergeOverwrite (dict) $globalSecurityContext (.securityContext | default dict) -}}
 {{- if $securityContext -}}
 securityContext:
   {{- toYaml $securityContext | nindent 2 }}

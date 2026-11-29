@@ -16,11 +16,14 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "boilerplate.labels.standard" . | nindent 8 }}
-        {{- with .Values.podLabels }}
-          {{- toYaml . | nindent 8 }}
-        {{- end }}
+        {{- include "boilerplate.labels.podLabels" . | nindent 8 }}
     spec:
+      {{- $db := .Values.postgres | default dict }}
+      {{- $cnpg := $db.cnpg | default dict }}
+      {{- $cnpgName := $cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
+      {{- $cnpgSecret := printf "%s-app" $cnpgName }}
+      {{- $migration := $db.migration | default dict }}
+      {{- $external := $db.external | default dict }}
       serviceAccountName: {{ include "boilerplate.names.serviceAccountName" . }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
@@ -44,6 +47,60 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if and .Release.IsUpgrade $db.enabled $migration.enabled $migration.waitForRestore }}
+      initContainers:
+        - name: wait-for-database-migration
+          image: {{ $migration.image | default "postgres:18.7" | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: PGHOST
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: host
+            - name: PGPORT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: port
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: dbname
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: password
+            - name: MIGRATION_REVISION
+              value: {{ .Release.Revision | quote }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" >/dev/null 2>&1; do
+                echo "waiting for the database"
+                sleep 2
+              done
+              until [ "$(psql -tAc "SELECT count(*) FROM _chart_migration_complete" 2>/dev/null || echo 0)" -gt 0 ]; do
+                echo "waiting for the database migration to finish"
+                sleep 3
+              done
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           {{- include "boilerplate.images.image"
@@ -58,33 +115,37 @@ spec:
               "localPullPolicy" .Values.image.pullPolicy
             ) | nindent 10
           }}
-          {{- include "boilerplate.environment.env" ( dict "root" . "env" .Values.env "global" .Values.global ) | nindent 10 }}
-          {{- if .Values.postgres.enabled }}
-            - name: "DATABASE_ADAPTER"
-              value: "postgresql"
-            - name: "DATABASE_HOST"
-              value: {{ .Values.postgres.host | default (printf "%s-postgres" .Release.Name) | quote }}
-            - name: "DATABASE_NAME"
-              value: {{ .Values.postgres.databaseName | default "manyfold" | quote }}
-            - name: "DATABASE_USER"
-              value: {{ .Values.postgres.databaseUser | default "manyfold" | quote }}
-            - name: "DATABASE_PASSWORD"
-              {{- if .Values.postgres.existingSecret }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.postgres.existingSecret | quote }}
-                  key: {{ .Values.postgres.existingSecretKeys.password | default "password" | quote }}
-              {{- else }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "boilerplate.names.fullname" . | quote }}
-                  key: "password"
-              {{- end }}
+          {{- $env := deepCopy (.Values.env | default dict) }}
+          {{- if or $db.enabled $external.host }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "DATABASE_ADAPTER" "postgresql")) }}
+          {{- if $db.enabled }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict
+            "DATABASE_HOST" (dict "from" $cnpgSecret "key" "host")
+            "DATABASE_PORT" (dict "from" $cnpgSecret "key" "port")
+            "DATABASE_NAME" (dict "from" $cnpgSecret "key" "dbname")
+            "DATABASE_USER" (dict "from" $cnpgSecret "key" "username")
+            "DATABASE_PASSWORD" (dict "from" $cnpgSecret "key" "password")
+          )) }}
+          {{- else }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict
+            "DATABASE_HOST" $external.host
+            "DATABASE_PORT" ($external.port | default 5432)
+            "DATABASE_NAME" ($db.databaseName | default "manyfold")
+            "DATABASE_USER" ($db.databaseUser | default "manyfold")
+          )) }}
+          {{- if $external.existingSecret }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict
+            "DATABASE_PASSWORD" (dict "from" $external.existingSecret "key" ((($external.existingSecretKeys | default dict).password) | default "password"))
+          )) }}
+          {{- else }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "DATABASE_PASSWORD" ($external.password | default ""))) }}
+          {{- end }}
+          {{- end }}
           {{- end }}
           {{- if .Values.valkey.enabled }}
-            - name: "REDIS_URL"
-              value: {{ .Values.valkey.url | default (printf "redis://%s:%d/%d" (.Values.valkey.host | default (printf "%s-valkey" .Release.Name)) (int .Values.valkey.port) (int .Values.valkey.database)) | quote }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "REDIS_URL" (.Values.valkey.url | default (printf "redis://%s:%d/%d" (.Values.valkey.host | default (printf "%s-valkey" .Release.Name)) (int .Values.valkey.port) (int .Values.valkey.database))))) }}
           {{- end }}
+          {{- include "boilerplate.environment.env" ( dict "root" . "env" $env "global" .Values.global ) | nindent 10 }}
           {{- include "boilerplate.environment.envFrom" ( dict "envFrom" .Values.envFrom "global" .Values.global ) | nindent 10 }}
 
           {{- with .Values.resources }}
@@ -99,6 +160,10 @@ spec:
             - name: http
               containerPort: 3214
               protocol: TCP
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with .Values.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}

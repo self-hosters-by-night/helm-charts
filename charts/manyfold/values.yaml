@@ -32,21 +32,29 @@ serviceAccount:
   # If not set and create is true, a name is generated using the fullname template
   name: ""
 
-podSecurityContext: {}
-  # fsGroup: 2000
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
+# The s6-based image initializes as root before dropping to PUID/PGID.
+# runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
+# The listed capabilities are the ones required by the s6 init (chown + setuidgid).
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
 
 ## @param env Environment variables to add to the container
-# SECRET_KEY_BASE and the database password are provisioned through the
-# External Secrets Operator from OpenBao (key shbn/manyfold) and injected
-# from the release secret; do not set them here.
+# SECRET_KEY_BASE is synced from the external secret store into the release Secret by default
+# (see externalSecrets below); set externalSecrets.enabled=false and provide it
+# yourself when External Secrets is not available.
 env:
   vars: {}
   fromConfigMap: {}
@@ -69,6 +77,22 @@ envFrom:
 
   secrets: []
   #  - name: s3-config
+
+# External Secrets Operator integration. Opt-in: when enabled, the chart
+# renders a SecretStore and an ExternalSecret that sync the KV path below into
+# a Secret named after the release. Disabled by default; provide the Secret
+# yourself and reference it through `env.fromSecret` / `envFrom` otherwise.
+externalSecrets:
+  enabled: false
+  # KV path holding SECRET_KEY_BASE.
+  kvPath: manyfold
+  # SecretStore used by the ExternalSecret. Both fields are required when
+  # externalSecrets.enabled is true.
+  secretStore:
+    # Name of the SecretStore to create.
+    name: ""
+    # Vault server address.
+    server: ""
 
 # Persistence configuration
 persistence:
@@ -147,6 +171,12 @@ readinessProbe:
     path: /health
     port: http
   initialDelaySeconds: 30
+startupProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 10
+  failureThreshold: 60
 
 ## @section Network Policy parameters
 networkPolicy:
@@ -183,36 +213,56 @@ valkey:
   # redis://:password@release-valkey:6379/1
   url: ""
 
-# PostgreSQL dependency configuration
-# When enabled, deploys a PostgreSQL instance and configures Manyfold to use it.
+# PostgreSQL configuration.
+# When `enabled` is true the chart deploys a CloudNativePG Cluster and points
+# Manyfold at it. When it is false, set `external.host` to use an existing
+# database, or leave it empty to keep using SQLite on the /config claim.
+# Requires the CloudNativePG operator when enabled.
 # Change image.repository to ghcr.io/manyfold3d/manyfold when enabling postgres.
 postgres:
   enabled: false
-  # Connection details used by the Manyfold app
-  host: "" # Leave empty to auto-detect: <release-name>-postgres
   databaseName: manyfold
   databaseUser: manyfold
-  # Existing secret containing DB credentials.
-  # When set, the release secret (key "password") is ignored.
-  existingSecret: ""
-  existingSecretKeys:
-    password: "password" # key in the secret holding the DB password
-  # PostgreSQL subchart configuration
-  env:
-    vars:
-      POSTGRES_USER: manyfold
-      POSTGRES_DB: manyfold
-      # Set POSTGRES_PASSWORD here when not using existingSecret.
-      # When using existingSecret, configure env.fromSecret instead:
-      # fromSecret:
-      #   POSTGRES_PASSWORD:
-      #     from: <secret-name>
-      #     key: password
-    fromSecret: {}
-  persistence:
-    enabled: true
-    size: "5Gi"
-    storageClass: ""
+  cnpg:
+    # Cluster name. Defaults to <fullname>-postgres.
+    name: ""
+    instances: 1
+    imageName: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie
+    storage:
+      size: "10Gi"
+      storageClass: ""
+    resources: {}
+    monitoring: {}
+  # Existing database used when `enabled` is false.
+  external:
+    host: ""
+    port: 5432
+    # Password either set here or read from an existing Secret.
+    password: ""
+    existingSecret: ""
+    existingSecretKeys:
+      password: "password"
+  # One-shot migration from the old bundled postgres chart. Enable it for the
+  # upgrade that switches to CNPG, then disable it again.
+  migration:
+    enabled: false
+    image: postgres:18.7
+    # Keep the app from starting until the restore job has finished.
+    waitForRestore: true
+    storage:
+      size: "5Gi"
+      storageClass: ""
+    source:
+      # Defaults to <release>-postgres, the service of the old subchart.
+      host: ""
+      port: 5432
+      # Defaults to postgres.databaseName / postgres.databaseUser.
+      database: ""
+      user: ""
+      # Password of the old database. Either set it here or point at a Secret.
+      password: ""
+      existingSecret: ""
+      passwordKey: password
 
 # Arbitrary extra Kubernetes manifests rendered as part of the release
 # (e.g. a CNPG Cluster, NetworkPolicies). Each list item is a manifest object;

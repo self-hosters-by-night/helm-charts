@@ -7,9 +7,22 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
   containers:
     - name: wget
       image: busybox
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      # Discard the body: the test pod runs unprivileged and cannot create
+      # index.html in the working directory.
       command: ['wget']
-      args: ['{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.webui.port }}']
+      args: ['-q', '-O', '/dev/null', 'http://{{ include "boilerplate.names.fullname" . }}:{{ .Values.service.webui.port }}/']
   restartPolicy: Never

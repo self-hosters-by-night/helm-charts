@@ -1,0 +1,15 @@
+env:
+  fromSecret:
+    SECRET_KEY_BASE:
+      from: manyfold
+      key: SECRET_KEY_BASE
+
+# The bundled manyfold-solo image runs Rails, Sidekiq and Redis in one
+# container and needs more than 512Mi.
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 2Gi

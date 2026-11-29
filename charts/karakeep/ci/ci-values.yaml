@@ -1,5 +1,15 @@
-externalSecrets:
-  enabled: false
 env:
-  vars:
-    NEXTAUTH_SECRET: chart-testing-secret
+  fromSecret:
+    NEXTAUTH_SECRET:
+      from: karakeep
+      key: NEXTAUTH_SECRET
+
+# The web process and its workers need more memory once running, so give the
+# CI install headroom.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi

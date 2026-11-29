@@ -11,8 +11,9 @@ spec:
       {{- include "boilerplate.labels.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        checksum/configmap: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
@@ -32,6 +33,46 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- $db := .Values.postgres | default dict }}
+      {{- $cnpg := $db.cnpg | default dict }}
+      {{- $cnpgName := $cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
+      {{- $cnpgSecret := printf "%s-app" $cnpgName }}
+      {{- $external := $db.external | default dict }}
+      {{- $migration := $db.migration | default dict }}
+      {{- if and .Release.IsUpgrade $db.enabled $migration.enabled $migration.waitForRestore }}
+      initContainers:
+        - name: wait-for-database-migration
+          image: {{ $migration.image | default "postgres:18.7" | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: LLDAP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: uri
+            - name: MIGRATION_REVISION
+              value: {{ .Release.Revision | quote }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              until pg_isready -d "$LLDAP_DATABASE_URL" >/dev/null 2>&1; do
+                echo "waiting for the database"
+                sleep 2
+              done
+              until [ "$(psql "$LLDAP_DATABASE_URL" -tAc "SELECT count(*) FROM _chart_migration_complete" 2>/dev/null || echo 0)" -gt 0 ]; do
+                echo "waiting for the database migration to finish"
+                sleep 3
+              done
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           {{- include "boilerplate.images.image"
@@ -46,8 +87,20 @@ spec:
               "localPullPolicy" .Values.image.pullPolicy
             ) | nindent 10
           }}
-          {{- include "boilerplate.environment.env" ( dict "env" .Values.env "global" .Values.global ) | nindent 10 }}
-          {{- include "boilerplate.environment.envFrom" ( dict "envFrom" .Values.envFrom "global" .Values.global ) | nindent 10 }}
+          {{- $env := deepCopy (.Values.env | default dict) }}
+          {{- if $db.enabled }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict "LLDAP_DATABASE_URL" (dict "from" $cnpgSecret "key" "uri"))) }}
+          {{- else if $external.existingSecret }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict "LLDAP_DATABASE_URL" (dict "from" $external.existingSecret "key" ($external.existingSecretKey | default "uri")))) }}
+          {{- else if $external.url }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "LLDAP_DATABASE_URL" $external.url)) }}
+          {{- end }}
+          {{- include "boilerplate.environment.env" ( dict "root" . "env" $env "global" .Values.global ) | nindent 10 }}
+          {{- $secretName := .Values.secrets.existingSecret | default (printf "%s-secret" (include "boilerplate.names.fullname" .)) }}
+          {{- $configMapName := .Values.config.existingConfigMap | default (printf "%s-config" (include "boilerplate.names.fullname" .)) }}
+          {{- $configMaps := prepend (.Values.envFrom.configMaps | default list) (dict "name" $configMapName) }}
+          {{- $envFrom := dict "configMaps" $configMaps "secrets" (append (.Values.envFrom.secrets | default list) (dict "name" $secretName)) }}
+          {{- include "boilerplate.environment.envFrom" ( dict "root" . "envFrom" $envFrom "global" .Values.global ) | nindent 10 }}
           ports:
             - name: ldap
               containerPort: 3890

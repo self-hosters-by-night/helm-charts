@@ -1,0 +1,15 @@
+# Quarkus augmentation on `start-dev` is CPU heavy; give it room and allow for
+# slow startups.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+startupProbe:
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 5
+  failureThreshold: 24

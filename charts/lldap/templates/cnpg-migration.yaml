@@ -1,0 +1,181 @@
+{{- $db := .Values.postgres }}
+{{- if and $db.enabled ($db.migration | default dict).enabled }}
+{{- $migration := $db.migration }}
+{{- $source := $migration.source | default dict }}
+{{- $fullname := include "boilerplate.names.fullname" . }}
+{{- $cnpgName := ($db.cnpg | default dict).name | default (printf "%s-postgres" $fullname) }}
+{{- $cnpgSecret := printf "%s-app" $cnpgName }}
+{{- $pvcName := printf "%s-postgres-migration" $fullname }}
+{{- $dumpPath := "/dump/database.dump" }}
+{{- $sourceHost := $source.host | default (printf "%s-postgres" .Release.Name) }}
+{{- $sourcePort := $source.port | default 5432 }}
+{{- $sourceDatabase := $source.database | default ($db.databaseName | default "lldap") }}
+{{- $sourceUser := $source.user | default ($db.databaseUser | default "lldap") }}
+{{- $storageClass := ($migration.storage | default dict).storageClass | default "" }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $pvcName }}
+  labels:
+    {{- include "boilerplate.labels.standard" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-20"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with $storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ ($migration.storage | default dict).size | default "5Gi" | quote }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullname }}-postgres-dump
+  labels:
+    {{- include "boilerplate.labels.standard" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        {{- include "boilerplate.labels.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dump
+          image: {{ $migration.image | default "postgres:18.7" | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+          env:
+            - name: PGHOST
+              value: {{ $sourceHost | quote }}
+            - name: PGPORT
+              value: {{ $sourcePort | quote }}
+            - name: PGDATABASE
+              value: {{ $sourceDatabase | quote }}
+            - name: PGUSER
+              value: {{ $sourceUser | quote }}
+            - name: PGPASSWORD
+              {{- if $source.existingSecret }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $source.existingSecret | quote }}
+                  key: {{ $source.passwordKey | default "password" | quote }}
+              {{- else }}
+              value: {{ $source.password | default "" | quote }}
+              {{- end }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" >/dev/null 2>&1; do
+                echo "waiting for the old database at $PGHOST:$PGPORT"
+                sleep 2
+              done
+              echo "dumping $PGDATABASE from $PGHOST"
+              pg_dump --format=custom --file={{ $dumpPath }}
+              echo "dump complete"
+          volumeMounts:
+            - name: dump
+              mountPath: /dump
+      volumes:
+        - name: dump
+          persistentVolumeClaim:
+            claimName: {{ $pvcName }}
+{{- if .Release.IsUpgrade }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullname }}-postgres-restore
+  labels:
+    {{- include "boilerplate.labels.standard" . | nindent 4 }}
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        {{- include "boilerplate.labels.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: restore
+          image: {{ $migration.image | default "postgres:18.7" | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+          env:
+            - name: LLDAP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cnpgSecret | quote }}
+                  key: uri
+            - name: MIGRATION_REVISION
+              value: {{ .Release.Revision | quote }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              until pg_isready -d "$LLDAP_DATABASE_URL" >/dev/null 2>&1; do
+                echo "waiting for the new database"
+                sleep 2
+              done
+              if [ ! -f {{ $dumpPath }} ]; then
+                echo "no dump found; marking the migration as complete"
+                psql "$LLDAP_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS _chart_migration_complete (revision bigint PRIMARY KEY, completed_at timestamptz NOT NULL DEFAULT now())"
+                psql "$LLDAP_DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO _chart_migration_complete (revision) VALUES ($MIGRATION_REVISION) ON CONFLICT DO NOTHING"
+                exit 0
+              fi
+              if [ "$(psql "$LLDAP_DATABASE_URL" -tAc "SELECT count(*) FROM _chart_migration_complete" 2>/dev/null || echo 0)" -gt 0 ]; then
+                echo "database was already migrated; skipping restore"
+                exit 0
+              fi
+              echo "restoring into the new database"
+              pg_restore --clean --if-exists --no-owner --no-privileges --dbname="$LLDAP_DATABASE_URL" {{ $dumpPath }}
+              psql "$LLDAP_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS _chart_migration_complete (revision bigint PRIMARY KEY, completed_at timestamptz NOT NULL DEFAULT now())"
+              psql "$LLDAP_DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO _chart_migration_complete (revision) VALUES ($MIGRATION_REVISION) ON CONFLICT DO NOTHING"
+              echo "restore complete"
+          volumeMounts:
+            - name: dump
+              mountPath: /dump
+      volumes:
+        - name: dump
+          persistentVolumeClaim:
+            claimName: {{ $pvcName }}
+{{- end }}
+{{- end }}

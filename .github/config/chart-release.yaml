@@ -1,3 +1,8 @@
 pages-branch: gh-pages
 pages-index-path: index.yaml
 skip-existing: true
+# Use the per-chart notes generated from CHANGELOG.md by the release workflow.
+# chart-releaser uses the whole file as the release body; it does not extract
+# a version section itself.
+release-notes-file: RELEASE_NOTES.md
+generate-release-notes: false

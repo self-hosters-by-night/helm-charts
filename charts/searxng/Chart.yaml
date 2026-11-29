@@ -2,7 +2,7 @@ apiVersion: v2
 name: searxng
 description: A Helm chart SearXNG, a free internet metasearch engine which aggregates results from various search services and databases. Users are neither tracked nor profiled.
 type: application
-version: 1.4.0
+version: 1.4.1
 appVersion: 2026.11.15-2d500cb6b
 icon: https://avatars.githubusercontent.com/u/80454229
 maintainers:
@@ -10,5 +10,5 @@ maintainers:
     email: git@facorazza.com
 dependencies:
   - name: boilerplate
-    version: 0.16.0
+    version: 0.17.0
     repository: "https://self-hosters-by-night.github.io/helm-charts"

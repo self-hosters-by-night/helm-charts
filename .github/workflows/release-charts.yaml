@@ -46,6 +46,31 @@ jobs:
             helm repo add "$name" "$url" || true
           done
 
+      - name: Generate release notes from changelogs
+        run: |
+          for chart_dir in charts/*/; do
+            [ -f "$chart_dir/Chart.yaml" ] || continue
+            [ -f "$chart_dir/CHANGELOG.md" ] || continue
+            version="$(awk '/^version:/{print $2; exit}' "$chart_dir/Chart.yaml")"
+            header="## [$version]"
+            awk -v header="$header" '
+              index($0, header) == 1 { found = 1 }
+              found && /^## \[/ && index($0, header) != 1 { exit }
+              found && /^Earlier releases are listed/ { exit }
+              found { lines[++n] = $0 }
+              END {
+                while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--
+                for (i = 1; i <= n; i++) print lines[i]
+              }
+            ' "$chart_dir/CHANGELOG.md" > "$chart_dir/RELEASE_NOTES.md"
+            if [ -s "$chart_dir/RELEASE_NOTES.md" ]; then
+              echo "Release notes for $(basename "$chart_dir") $version generated from CHANGELOG.md"
+            else
+              echo "::warning::No $version entry in $chart_dir/CHANGELOG.md; using the chart description"
+              rm -f "$chart_dir/RELEASE_NOTES.md"
+            fi
+          done
+
       - name: Run chart-releaser # Generate new version of helm chart along with some file with extension .prov
         uses: helm/chart-releaser-action@92c6b97fa9f664492a2592e0d1d80bc6bf378957 # v1.9.0
         with:

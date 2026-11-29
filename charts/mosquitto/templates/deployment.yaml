@@ -45,8 +45,8 @@ spec:
               "localPullPolicy" .Values.image.pullPolicy
             ) | nindent 10
           }}
-          {{- include "boilerplate.environment.env" ( dict "env" .Values.env "global" .Values.global ) | indent 10 }}
-          {{- include "boilerplate.environment.envFrom" ( dict "envFrom" .Values.envFrom "global" .Values.global ) | indent 10 }}
+          {{- include "boilerplate.environment.env" ( dict "root" . "env" .Values.env "global" .Values.global ) | indent 10 }}
+          {{- include "boilerplate.environment.envFrom" ( dict "root" . "envFrom" .Values.envFrom "global" .Values.global ) | indent 10 }}
           ports:
             - name: mqtt
               containerPort: 1883
@@ -72,18 +72,16 @@ spec:
           {{- end }}
           volumeMounts:
             - name: config
-              mountPath: /mosquitto/config/mosquitto.conf
-              subPath: mosquitto.conf
+              mountPath: /mosquitto/config
               readOnly: true
             {{- include "boilerplate.storage.extraVolumeMounts" . | indent 12 }}
       volumes:
         - name: config
           configMap:
             name: {{ include "boilerplate.names.fullname" . }}
-            defaultMode: 0700
-            items:
-              - key: mosquitto.conf
-                path: mosquitto.conf
+            # The container runs as an unprivileged user, so the config must be
+            # world-readable (Kubernetes applies fsGroup as a group, not owner).
+            defaultMode: 0444
         {{- include "boilerplate.storage.extraVolumes" . | indent 8 }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

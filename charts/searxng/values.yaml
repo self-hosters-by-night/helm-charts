@@ -72,8 +72,18 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# The upstream image expects to start as root to fix volume ownership.
+# runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
+# The listed capabilities are the ones required by the entrypoint (chown of the volumes).
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
 
 service:
   type: ClusterIP

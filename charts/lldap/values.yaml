@@ -56,14 +56,29 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# The upstream image starts as root, chowns /app and /data, then drops to UID 1000.
+# runAsNonRoot is therefore not set; run this chart in a baseline Pod Security namespace.
+# The listed capabilities are the ones required by that entrypoint (chown + gosu)
+# plus KILL, which tini (PID 1) needs to forward signals to the dropped-privilege
+# lldap process.
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
 
 ## @param env Environment variables to add to the container
+# Application secrets (LLDAP_JWT_SECRET, LLDAP_KEY_SEED, LLDAP_LDAP_USER_PASS)
+# are read from the release Secret via envFrom; see `secrets` below.
 env:
-  vars:
-    NEXTAUTH_SECRET: "CHANGE-ME-OR-USE-A-SECRET"
-
+  vars: {}
   fromConfigMap: {}
   fromSecret: {}
 
@@ -107,11 +122,12 @@ config:
     certFile: "/path/to/certfile.crt"
     keyFile: "/path/to/keyfile.key"
 
-  # Database configuration
+  # Legacy database configuration. Prefer the top-level `postgres` block below.
+  # Options: sqlite, postgres
   database:
-    # Options: sqlite, postgres (TODO)
     type: "sqlite"
-    # For external databases, configure URL
+    # For external databases, configure a full postgres:// URL.
+    # Ignored when postgres.enabled or postgres.external is set.
     url: ""
     # Example URLs:
     # postgres://postgres-user:password@postgres-server/my-database
@@ -128,13 +144,33 @@ config:
     to: "admin <admin@example.com>"
 
 # Secret configuration
-# Secrets are provisioned through the External Secrets Operator from OpenBao
-# (key shbn/lldap) with keys LLDAP_JWT_SECRET, LLDAP_KEY_SEED,
+# The chart does not create the application Secret. It reads
+# secrets.existingSecret when set, otherwise "<release fullname>-secret".
+# That Secret must contain LLDAP_JWT_SECRET, LLDAP_KEY_SEED,
 # LLDAP_LDAP_USER_PASS and, when SMTP password reset is enabled,
 # LLDAP_SMTP_OPTIONS__PASSWORD.
+# Set externalSecrets.enabled=true to have the chart create that Secret from
+# an external secret store through the External Secrets Operator.
 secrets:
-  # Set to skip creating the ExternalSecret and use an existing secret instead
+  # Name of an externally managed Secret to read from. When empty,
+  # "<release fullname>-secret" is used.
   existingSecret: ""
+
+# External Secrets Operator integration. Opt-in: when enabled, the chart
+# renders a SecretStore and an ExternalSecret that sync the KV path below into
+# "<release fullname>-secret". The Secret must contain
+# LLDAP_JWT_SECRET, LLDAP_KEY_SEED and LLDAP_LDAP_USER_PASS.
+externalSecrets:
+  enabled: false
+  # KV path synced by the ExternalSecret.
+  kvPath: lldap
+  # SecretStore used by the ExternalSecret. Both fields are required when
+  # externalSecrets.enabled is true.
+  secretStore:
+    # Name of the SecretStore to create.
+    name: ""
+    # Vault server address.
+    server: ""
 
 # Service configuration
 service:
@@ -276,6 +312,54 @@ nodeSelector: {}
 tolerations: []
 
 affinity: {}
+
+# PostgreSQL configuration.
+# When `enabled` is true the chart deploys a CloudNativePG Cluster and points
+# LLDAP at it. When it is false, set `external.url` (or an existing Secret that
+# contains the URL) to use an existing database, or leave both empty to keep
+# using SQLite on the /data claim. Requires the CloudNativePG operator when
+# enabled.
+postgres:
+  enabled: false
+  databaseName: lldap
+  databaseUser: lldap
+  cnpg:
+    # Cluster name. Defaults to <fullname>-postgres.
+    name: ""
+    instances: 1
+    imageName: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie
+    storage:
+      size: "10Gi"
+      storageClass: ""
+    resources: {}
+    monitoring: {}
+  # Existing database used when `enabled` is false.
+  external:
+    # Full postgres:// URL. Either set it here or point at an existing Secret.
+    url: ""
+    existingSecret: ""
+    existingSecretKey: "uri"
+  # One-shot migration from the old bundled postgres chart. Enable it for the
+  # upgrade that switches to CNPG, then disable it again.
+  migration:
+    enabled: false
+    image: postgres:18.7
+    # Keep the app from starting until the restore job has finished.
+    waitForRestore: true
+    storage:
+      size: "5Gi"
+      storageClass: ""
+    source:
+      # Defaults to <release>-postgres, the service of the old subchart.
+      host: ""
+      port: 5432
+      # Defaults to postgres.databaseName / postgres.databaseUser.
+      database: ""
+      user: ""
+      # Password of the old database. Either set it here or point at a Secret.
+      password: ""
+      existingSecret: ""
+      passwordKey: password
 
 # Arbitrary extra Kubernetes manifests rendered as part of the release
 # (e.g. a CNPG Cluster, NetworkPolicies). Each list item is a manifest object;

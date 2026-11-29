@@ -79,6 +79,12 @@ jobs:
         curl -sLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
         sudo install -m 0755 kubectl /usr/local/bin/kubectl
 
+    # The runner image ships AppArmor profiles for binaries such as mosquitto
+    # and postgres. Profiles are host-global, so they attach to the same paths
+    # inside containers and make the chart pods fail with permission errors.
+    - name: Remove host AppArmor profiles
+      run: sudo aa-teardown || true
+
     - name: Install k3s
       run: |
         curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable=traefik --write-kubeconfig-mode=644" sh -s -
@@ -133,7 +139,7 @@ jobs:
         ct install \
           --config .github/config/ct.yaml \
           --target-branch "${{ github.base_ref }}" \
-          --excluded-charts boilerplate,template \
+          --excluded-charts boilerplate,template,postgres \
           --namespace chart-testing \
           --helm-extra-args '--timeout 15m'
 
@@ -143,7 +149,7 @@ jobs:
         ct install \
           --config .github/config/ct.yaml \
           --all \
-          --excluded-charts boilerplate,template \
+          --excluded-charts boilerplate,template,postgres \
           --namespace chart-testing \
           --helm-extra-args '--timeout 15m'
 

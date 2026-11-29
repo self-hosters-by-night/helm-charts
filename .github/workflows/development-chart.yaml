@@ -157,7 +157,7 @@ jobs:
       run: |
         ct install \
           --config .github/config/ct.yaml \
-          --charts bento,chrome,keycloak,popeye,valkey \
+          --charts charts/bento,charts/chrome,charts/keycloak,charts/popeye,charts/valkey \
           --namespace chart-testing-restricted \
           --helm-extra-args '--timeout 15m'
 

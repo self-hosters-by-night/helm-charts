@@ -1,2 +1,11 @@
 secrets:
   existingSecret: lldap
+
+# The GitHub runner's kernel (7.0.0-*) force-stacks the containerd AppArmor
+# profile and denies signals between processes in the same container. The
+# upstream entrypoint uses gosu (Go) to drop privileges, and gosu's per-thread
+# setuid uses signals, so it livelocks and LLDAP never starts. Run the CI pod
+# unconfined to work around the runner bug; this is not a chart requirement.
+podSecurityContext:
+  appArmorProfile:
+    type: Unconfined

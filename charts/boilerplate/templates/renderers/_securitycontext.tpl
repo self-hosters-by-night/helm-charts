@@ -11,6 +11,6 @@ Usage: {{ include "boilerplate.securityContext" ( dict "securityContext" .securi
 {{- $securityContext := mergeOverwrite $globalSecurityContext (.securityContext | default dict) -}}
 {{- if $securityContext -}}
 securityContext:
-  {{- toYaml $securityContext }}
+  {{- toYaml $securityContext | nindent 2 }}
 {{- end -}}
 {{- end -}}

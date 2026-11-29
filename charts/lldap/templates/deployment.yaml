@@ -11,8 +11,9 @@ spec:
       {{- include "boilerplate.labels.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        checksum/configmap: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
@@ -96,7 +97,9 @@ spec:
           {{- end }}
           {{- include "boilerplate.environment.env" ( dict "root" . "env" $env "global" .Values.global ) | nindent 10 }}
           {{- $secretName := .Values.secrets.existingSecret | default (printf "%s-secret" (include "boilerplate.names.fullname" .)) }}
-          {{- $envFrom := dict "configMaps" (.Values.envFrom.configMaps | default list) "secrets" (append (.Values.envFrom.secrets | default list) (dict "name" $secretName)) }}
+          {{- $configMapName := .Values.config.existingConfigMap | default (printf "%s-config" (include "boilerplate.names.fullname" .)) }}
+          {{- $configMaps := prepend (.Values.envFrom.configMaps | default list) (dict "name" $configMapName) }}
+          {{- $envFrom := dict "configMaps" $configMaps "secrets" (append (.Values.envFrom.secrets | default list) (dict "name" $secretName)) }}
           {{- include "boilerplate.environment.envFrom" ( dict "root" . "envFrom" $envFrom "global" .Values.global ) | nindent 10 }}
           ports:
             - name: ldap

@@ -48,4 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a restricted Pod Security security context to the test-connection hook Pod and made
   the probe discard the response body so it works as an unprivileged user.
 
+### Fixed
+
+- Restored injection of the chart-managed ConfigMap (`<fullname>-config`, or
+  `config.existingConfigMap`) into the container environment. It was dropped when the
+  Deployment moved to the boilerplate environment helpers, leaving LLDAP without
+  `LLDAP_LDAP_BASE_DN` and unable to start.
+
 Earlier releases are listed on the [releases page](https://github.com/self-hosters-by-night/helm-charts/releases?q=lldap-).

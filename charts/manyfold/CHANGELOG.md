@@ -43,4 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a restricted Pod Security security context to the test-connection hook Pod; it now
   probes `/health` because `/` redirects in a loop for single-user auto-login.
 
+### Fixed
+
+- Render the database and Valkey environment variables through the boilerplate environment
+  helper, so the Deployment stays valid when `env` is empty.
+
 Earlier releases are listed on the [releases page](https://github.com/self-hosters-by-night/helm-charts/releases?q=manyfold-).

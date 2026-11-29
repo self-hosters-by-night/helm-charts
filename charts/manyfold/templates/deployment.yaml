@@ -16,13 +16,11 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "boilerplate.labels.standard" . | nindent 8 }}
-        {{- with .Values.podLabels }}
-          {{- toYaml . | nindent 8 }}
-        {{- end }}
+        {{- include "boilerplate.labels.podLabels" . | nindent 8 }}
     spec:
-      {{- $db := .Values.postgres }}
-      {{- $cnpgName := $db.cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
+      {{- $db := .Values.postgres | default dict }}
+      {{- $cnpg := $db.cnpg | default dict }}
+      {{- $cnpgName := $cnpg.name | default (printf "%s-postgres" (include "boilerplate.names.fullname" .)) }}
       {{- $cnpgSecret := printf "%s-app" $cnpgName }}
       {{- $migration := $db.migration | default dict }}
       {{- $external := $db.external | default dict }}
@@ -117,60 +115,37 @@ spec:
               "localPullPolicy" .Values.image.pullPolicy
             ) | nindent 10
           }}
-          {{- include "boilerplate.environment.env" ( dict "root" . "env" .Values.env "global" .Values.global ) | nindent 10 }}
+          {{- $env := deepCopy (.Values.env | default dict) }}
           {{- if or $db.enabled $external.host }}
-            - name: "DATABASE_ADAPTER"
-              value: "postgresql"
-            {{- if $db.enabled }}
-            - name: "DATABASE_HOST"
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $cnpgSecret | quote }}
-                  key: host
-            - name: "DATABASE_PORT"
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $cnpgSecret | quote }}
-                  key: port
-            - name: "DATABASE_NAME"
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $cnpgSecret | quote }}
-                  key: dbname
-            - name: "DATABASE_USER"
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $cnpgSecret | quote }}
-                  key: username
-            - name: "DATABASE_PASSWORD"
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $cnpgSecret | quote }}
-                  key: password
-            {{- else }}
-            - name: "DATABASE_HOST"
-              value: {{ $external.host | quote }}
-            - name: "DATABASE_PORT"
-              value: {{ $external.port | default 5432 | quote }}
-            - name: "DATABASE_NAME"
-              value: {{ $db.databaseName | default "manyfold" | quote }}
-            - name: "DATABASE_USER"
-              value: {{ $db.databaseUser | default "manyfold" | quote }}
-            - name: "DATABASE_PASSWORD"
-              {{- if $external.existingSecret }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $external.existingSecret | quote }}
-                  key: {{ (($external.existingSecretKeys | default dict).password) | default "password" | quote }}
-              {{- else }}
-              value: {{ $external.password | default "" | quote }}
-              {{- end }}
-            {{- end }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "DATABASE_ADAPTER" "postgresql")) }}
+          {{- if $db.enabled }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict
+            "DATABASE_HOST" (dict "from" $cnpgSecret "key" "host")
+            "DATABASE_PORT" (dict "from" $cnpgSecret "key" "port")
+            "DATABASE_NAME" (dict "from" $cnpgSecret "key" "dbname")
+            "DATABASE_USER" (dict "from" $cnpgSecret "key" "username")
+            "DATABASE_PASSWORD" (dict "from" $cnpgSecret "key" "password")
+          )) }}
+          {{- else }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict
+            "DATABASE_HOST" $external.host
+            "DATABASE_PORT" ($external.port | default 5432)
+            "DATABASE_NAME" ($db.databaseName | default "manyfold")
+            "DATABASE_USER" ($db.databaseUser | default "manyfold")
+          )) }}
+          {{- if $external.existingSecret }}
+          {{- $_ := mergeOverwrite $env (dict "fromSecret" (dict
+            "DATABASE_PASSWORD" (dict "from" $external.existingSecret "key" ((($external.existingSecretKeys | default dict).password) | default "password"))
+          )) }}
+          {{- else }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "DATABASE_PASSWORD" ($external.password | default ""))) }}
+          {{- end }}
+          {{- end }}
           {{- end }}
           {{- if .Values.valkey.enabled }}
-            - name: "REDIS_URL"
-              value: {{ .Values.valkey.url | default (printf "redis://%s:%d/%d" (.Values.valkey.host | default (printf "%s-valkey" .Release.Name)) (int .Values.valkey.port) (int .Values.valkey.database)) | quote }}
+          {{- $_ := mergeOverwrite $env (dict "vars" (dict "REDIS_URL" (.Values.valkey.url | default (printf "redis://%s:%d/%d" (.Values.valkey.host | default (printf "%s-valkey" .Release.Name)) (int .Values.valkey.port) (int .Values.valkey.database))))) }}
           {{- end }}
+          {{- include "boilerplate.environment.env" ( dict "root" . "env" $env "global" .Values.global ) | nindent 10 }}
           {{- include "boilerplate.environment.envFrom" ( dict "envFrom" .Values.envFrom "global" .Values.global ) | nindent 10 }}
 
           {{- with .Values.resources }}

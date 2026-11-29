@@ -42,7 +42,7 @@ Usage: {{- include "boilerplate.labels" (dict "labels" .Values.labels "global" .
 {{- $globalLabels = .global.labels -}}
 {{- end -}}
 {{- $labels := merge (dict) $globalLabels (.labels | default dict) -}}
-{{- if $labels }}
+{{- if $labels -}}
 labels:
 {{- range $key, $value := $labels }}
   {{ $key }}: {{ $value | quote }}

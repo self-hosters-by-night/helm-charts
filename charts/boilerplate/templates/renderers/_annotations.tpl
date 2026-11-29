@@ -8,7 +8,7 @@ Usage: {{- include "boilerplate.annotations" (dict "annotations" .Values.annotat
 {{- $globalAnnotations = .global.annotations -}}
 {{- end -}}
 {{- $annotations := merge (dict) $globalAnnotations (.annotations | default dict) -}}
-{{- if $annotations }}
+{{- if $annotations -}}
 annotations:
 {{- range $key, $value := $annotations }}
   {{ $key }}: {{ $value | quote }}

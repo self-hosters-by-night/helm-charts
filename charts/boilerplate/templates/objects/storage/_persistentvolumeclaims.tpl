@@ -19,9 +19,15 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: {{ required "PVC name is required" .name }}
-  namespace: {{ .namespace | default .Release.namespace }}
-  {{- include "boilerplate.annotations" (dict "annotations" .annotations "global" .global) | nindent 2 }}
-  {{- include "boilerplate.labels" (dict "labels" .labels "global" .global) | nindent 2 }}
+  {{- with .namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  {{- with include "boilerplate.annotations" (dict "annotations" .annotations "global" .global) }}
+  {{- . | nindent 2 }}
+  {{- end }}
+  {{- with include "boilerplate.labels" (dict "labels" .labels "global" .global) }}
+  {{- . | nindent 2 }}
+  {{- end }}
 spec:
   {{- if .storageClass }}
   storageClassName: {{ .storageClass | quote }}
@@ -30,6 +36,9 @@ spec:
   {{- end }}
   {{- if .volumeName }}
   volumeName: {{ .volumeName }}
+  {{- end }}
+  {{- if .volumeMode }}
+  volumeMode: {{ .volumeMode }}
   {{- end }}
   accessModes:
     {{- if .accessModes }}
@@ -73,7 +82,6 @@ Usage:
 {{- define "boilerplate.storage.pvcs" -}}
 {{- range .pvcs }}
 ---
-{{- $pvc := merge . $.defaults }}
-{{- include "boilerplate.storage.pvc" (merge $pvc (dict "global" $.global)) }}
+{{ include "boilerplate.storage.pvc" (merge . $.defaults (dict "global" $.global)) }}
 {{- end }}
 {{- end -}}

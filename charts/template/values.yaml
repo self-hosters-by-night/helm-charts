@@ -199,7 +199,7 @@ persistence:
 secret:
   create: false
   annotations: {}
-  # path: "shbn/example"
+  # path: "example"
   # SecretStore created alongside the ExternalSecret. Both fields are required
   # when secret.create is true.
   secretStore:

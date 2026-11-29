@@ -5,7 +5,7 @@ env:
       key: SECRET_KEY_BASE
 
 # The bundled manyfold-solo image runs Rails, Sidekiq and Redis in one
-# container and needs more than the namespace LimitRange default (512Mi).
+# container and needs more than 512Mi.
 resources:
   requests:
     cpu: 100m

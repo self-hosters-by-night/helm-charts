@@ -1,5 +1,5 @@
-# Quarkus augmentation on `start-dev` is CPU heavy; give it room beyond the
-# namespace LimitRange default (500m/512Mi) and allow for slow startups.
+# Quarkus augmentation on `start-dev` is CPU heavy; give it room and allow for
+# slow startups.
 resources:
   requests:
     cpu: 100m

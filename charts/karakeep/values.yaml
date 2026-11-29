@@ -83,9 +83,9 @@ envFrom:
 externalSecrets:
   enabled: false
   # KV path holding NEXTAUTH_SECRET.
-  kvPath: shbn/karakeep
+  kvPath: karakeep
   # KV path holding the Meilisearch master key.
-  meilisearchKvPath: shbn/karakeep/meilisearch
+  meilisearchKvPath: karakeep/meilisearch
   # SecretStore used by the ExternalSecrets. Both fields are required when
   # externalSecrets.enabled is true.
   secretStore:

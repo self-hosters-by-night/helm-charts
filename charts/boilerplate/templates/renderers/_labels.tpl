@@ -41,7 +41,7 @@ Usage: {{- include "boilerplate.labels" (dict "labels" .Values.labels "global" .
 {{- if and .global (hasKey .global "labels") .global.labels -}}
 {{- $globalLabels = .global.labels -}}
 {{- end -}}
-{{- $labels := merge $globalLabels (.labels | default dict) -}}
+{{- $labels := merge (dict) $globalLabels (.labels | default dict) -}}
 {{- if $labels }}
 labels:
 {{- range $key, $value := $labels }}

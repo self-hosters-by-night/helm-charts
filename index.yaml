@@ -1249,6 +1249,31 @@ entries:
   - annotations:
       artifacthub.io/category: security
     apiVersion: v2
+    appVersion: 0.6.4
+    created: "2026-12-05T09:10:41.888684991Z"
+    dependencies:
+    - name: boilerplate
+      repository: https://self-hosters-by-night.github.io/helm-charts
+      version: 0.18.1
+    description: A Helm chart for LLDAP, a lightweight authentication server that
+      provides an opinionated and simplified LDAP interface for authentication.
+    digest: 4a29ae78ae81ac2c54707df523c5027ff4c80b628529885df14696e40f7a2228
+    icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/lldap.png
+    keywords:
+    - ldap
+    - authentication
+    - directory
+    maintainers:
+    - email: git@facorazza.com
+      name: facorazza
+    name: lldap
+    type: application
+    urls:
+    - https://github.com/self-hosters-by-night/helm-charts/releases/download/lldap-0.8.2/lldap-0.8.2.tgz
+    version: 0.8.2
+  - annotations:
+      artifacthub.io/category: security
+    apiVersion: v2
     appVersion: 0.6.3
     created: "2026-11-29T18:08:54.063785234Z"
     dependencies:
@@ -3313,4 +3338,4 @@ entries:
     urls:
     - https://github.com/self-hosters-by-night/helm-charts/releases/download/valkey-0.1.0/valkey-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-29T18:08:55.120545829Z"
+generated: "2026-12-05T09:10:41.888935168Z"

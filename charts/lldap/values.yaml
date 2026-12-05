@@ -17,8 +17,8 @@ image:
   registry: ghcr.io
   repository: lldap/lldap
   # Overrides the image tag whose default is the chart appVersion.
-  # Upstream publishes version tags with a "v" prefix (e.g. v0.6.3).
-  tag: "v0.6.3"
+  # Upstream publishes version tags with a "v" prefix (e.g. v0.6.4).
+  tag: "v0.6.4"
   # Possible tags:
   #   latest-debian
   #   latest-alpine

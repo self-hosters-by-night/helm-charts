@@ -2,8 +2,8 @@ apiVersion: v2
 name: lldap
 description: A Helm chart for LLDAP, a lightweight authentication server that provides an opinionated and simplified LDAP interface for authentication.
 type: application
-version: 0.8.1
-appVersion: "0.6.3"
+version: 0.8.2
+appVersion: "0.6.4"
 icon: https://raw.githubusercontent.com/self-hosters-by-night/helm-charts/refs/heads/main/assets/lldap.png
 annotations:
   artifacthub.io/category: security

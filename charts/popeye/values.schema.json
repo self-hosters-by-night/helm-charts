@@ -11,6 +11,9 @@
                 "clusterName": {
                     "type": "string"
                 },
+                "ttlSecondsAfterFinished": {
+                    "type": "integer"
+                },
                 "history": {
                     "type": "object",
                     "properties": {

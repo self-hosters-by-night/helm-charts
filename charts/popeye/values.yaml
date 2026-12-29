@@ -78,6 +78,8 @@ affinity: {}
 cronJob:
   clusterName: ""
   schedule: "* */1 * * *"
+  # -- Completed/failed Job objects are deleted this many seconds after finishing
+  ttlSecondsAfterFinished: 86400
   history:
     failedJobsHistoryLimit: 1
     successfulJobsHistoryLimit: 1

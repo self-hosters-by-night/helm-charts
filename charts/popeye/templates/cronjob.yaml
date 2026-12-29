@@ -17,6 +17,9 @@ spec:
         {{- include "boilerplate.labels.standard" . | nindent 8 }}
       namespace: {{ .Release.Namespace }}
     spec:
+      {{- with .Values.cronJob.ttlSecondsAfterFinished }}
+      ttlSecondsAfterFinished: {{ . }}
+      {{- end }}
       template:
         metadata:
           labels:

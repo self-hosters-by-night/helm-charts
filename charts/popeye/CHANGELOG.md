@@ -5,6 +5,13 @@ All notable changes to the `popeye` Helm chart are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.3] - 2026-12-29
+
+### Added
+
+- `cronJob.ttlSecondsAfterFinished` value (defaults to 86400) rendered into
+  the CronJob's `jobTemplate.spec`, so completed Jobs are cleaned up.
+
 ## [0.7.2] - 2026-11-29
 
 ### Changed
